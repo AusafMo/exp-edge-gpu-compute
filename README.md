@@ -3,7 +3,6 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![HF Models](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Inkling--2--Distill--Qwen3.5--v3-yellow)](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3)
 [![HF Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-499%20Verified%20Trajectories-green)](https://huggingface.co/datasets/MoAusaf/Inkling-2-Edge-Orchestrator-MultiTurn-v2)
-[![BFCL v4 PR](https://img.shields.io/badge/BFCL%20v4-ShishirPatil%2Fgorilla%231410-purple)](https://github.com/ShishirPatil/gorilla/pull/1410)
 
 An end-to-end **bare-metal mobile/edge GPU compute stack, pure-C11 tool-orchestrating supervisor (`mgpu-daemon`), and zero-hardcoding multi-turn agentic distillation pipeline (`inkling-forge` v3)** designed to turn ultra-compact `0.8B–2B` edge models (`522 MB – 1.26 GB` `Q4_K_M`) into reliable multi-hop web synthesizers, enterprise JSON-Schema function callers, and exact-rational calculators on commodity phones and laptops — even over constrained `50 kbps` (`2G`) links.
 
