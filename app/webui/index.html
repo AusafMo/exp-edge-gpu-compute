@@ -552,14 +552,14 @@
       {
         id: 'inkling-2-distill-qwen3.5-2b-q4_k_m',
         key: 'inkling2b',
-        label: 'Inkling-2-Distill-Qwen3.5-2B-v3 Q4_K_M (1.26 GB · Dual-Protocol SFT+GRPO)',
-        badge: 'Inkling-2 2B v3'
+        label: 'Inkling-2-Distill-Qwen3.5-2B-v4 Q4_K_M (1.26 GB · Native Tools SFT+GRPO+WiSE)',
+        badge: 'Inkling-2 2B v4'
       },
       {
         id: 'inkling-2-distill-qwen3.5-0.8b-q4_k_m',
         key: 'inkling',
-        label: 'Inkling-2-Distill-Qwen3.5-0.8B-v3 Q4_K_M (522 MB · Dual-Protocol SFT+GRPO)',
-        badge: 'Inkling-2 0.8B v3'
+        label: 'Inkling-2-Distill-Qwen3.5-0.8B-v4 Q4_K_M (522 MB · Native Tools SFT+GRPO+WiSE)',
+        badge: 'Inkling-2 0.8B v4'
       },
       {
         id: 'qwen3.5-0.8b-base-q4_k_m',
@@ -804,8 +804,9 @@
                 toolsHtml += '<div class="tool-pill">' + prov + ' (' + Math.round(t.ms) + ' ms · ' + (t.bytes || 0) + ' B) · "' + escapeHtml(t.query || '') + '"</div>';
               } else if (t.type === 'calc') {
                 const us = (Number(t.ms || 0) * 1000).toFixed(1);
+                const stCnt = t.steps || 1;
                 const auditLbl = t.audit ? (' · ' + t.audit) : '';
-                toolsHtml += '<div class="tool-pill calc">⚡ Rechen-Q64 (' + us + ' µs · ' + t.steps + ' steps' + auditLbl + ') · ' + escapeHtml(t.trace || '') + '</div>';
+                toolsHtml += '<div class="tool-pill calc">⚡ Rechen-Q64 (' + us + ' µs · ' + stCnt + (stCnt === 1 ? ' step' : ' steps') + auditLbl + ') · ' + escapeHtml(t.trace || t.query || '') + '</div>';
               }
             }
             toolsHtml += '</div>';

@@ -1,97 +1,99 @@
 # exp-edge-gpu-compute
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![HF Models](https://img.shields.io/badge/Hugging%20Face-Qwen3.5%20Distill%20Weights-yellow)](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3)
-[![HF Dataset](https://img.shields.io/badge/Dataset-499%20Trajectories%20%2B%20Evals-green)](https://huggingface.co/datasets/MoAusaf/Inkling-2-Edge-Orchestrator-MultiTurn-v2)
+[![HF Models](https://img.shields.io/badge/Hugging%20Face-Qwen3.5%20v4%20Weights-yellow)](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v4)
+[![HF Dataset](https://img.shields.io/badge/Dataset-850%20Trajectories%20%2B%20Evals-green)](https://huggingface.co/datasets/MoAusaf/Inkling-2-Edge-Orchestrator-MultiTurn-v2)
 
-This repository is an experimental stack for running small `0.8B` to `2B` language models (`522 MB` to `1.26 GB` in `Q4_K_M`) as local tool-using assistants on cheap phones and constrained `50 kbps` (`2G`) network links.
+This repository is an experimental stack for running `0.8B` to `2B` language models (`522 MB` to `1.26 GB` in `Q4_K_M`) as local tool-using assistants on low-cost phones and `50 kbps` (`2G`) network links.
 
-Instead of treating a `1 GB` model like an encyclopedia that has to know every fact or do multi-digit arithmetic in its weights, this project pushes retrieval, HTML stripping, and exact 64-bit fraction math into a `224 KB` C11 daemon, and explores how much multi-step search and function calling you can distill into `Qwen3.5-0.8B` and `Qwen3.5-2B`.
+A `1 GB` model cannot store every current fact or run multi-digit arithmetic reliably in its weights. This stack moves TLS retrieval, HTML/MediaWiki parsing, and 64-bit fraction arithmetic into a `264 KB` C11 daemon, then tests how much multi-step search and function calling can be post-trained into `Qwen3.5-0.8B` and `Qwen3.5-2B` without losing general instruction following.
 
 ## What is in this repository
 
-The repo groups three connected experiments that were built together on a retail unrooted Realme 8i (`MediaTek Helio G96 MT6781`, `ARM Mali-G57 MC2 r0p1`, `6 GB` RAM) and an Apple Silicon laptop:
+The repository groups three connected experiments tested on a retail unrooted Realme 8i (`MediaTek Helio G96 MT6781`, `ARM Mali-G57 MC2 r0p1`, `6 GB` RAM) and an Apple Silicon laptop:
 
-1. Direct `/dev/mali0` compute and `llama.cpp` runtime patches (`include/mali_raw.h`, `kernels/`, `patches/`). Talks directly to the Linux `mali_kbase 11.38` Job Manager ioctl interface on budget Mali GPUs without Vulkan or OpenCL, alongside `big.LITTLE` thread scheduling and `>RAM` UFS 2.1 Mixture-of-Experts weight streaming.
-2. Small C11 tool daemon (`src/mgpu_phone_daemon.c`, `include/mgpu_raw_tools.h`, `include/mgpu_rechen.h`). Sits in front of `llama-server` (`:8081`), serves a zero-dependency offline web UI (`:8080`), fetches compressed `<= 2.4 KB` Wikipedia/web snippets over BearSSL TLS 1.2, and evaluates `<<expr = result>>` arithmetic as exact reduced `int64 / uint64` fractions in under `1 us`.
-3. `inkling-forge` post-training and evaluation (`forge/`, `bench/`). Two-stage LoRA SFT + on-policy GRPO pipeline distilling tool routing and multi-hop search trajectories from Thinking Machines Lab's `Inkling-2-Mini` (`+ DSpark`) onto `Qwen/Qwen3.5-0.8B` and `Qwen/Qwen3.5-2B`, audited with 13-gram decontamination (`0 / 2,655` test overlaps).
+1. Direct `/dev/mali0` compute and `llama.cpp` runtime patches (`include/mali_raw.h`, `kernels/`, `patches/`). Talks directly to the Linux `mali_kbase 11.38` Job Manager ioctl interface on budget Mali GPUs without Vulkan or OpenCL, paired with `big.LITTLE` thread scheduling and `>RAM` UFS 2.1 Mixture-of-Experts weight streaming.
+2. Small C11 tool daemon (`src/mgpu_phone_daemon.c`, `include/mgpu_raw_tools.h`, `include/mgpu_rechen.h`). Sits in front of `llama-server` (`:8081`), serves an offline single-file web UI (`:8080`), speaks native OpenAI `<tools>` (`web_search` and `calc`), fetches `<= 2.4 KB` Wikipedia/web snippets over BearSSL TLS 1.2, and evaluates `calc(expression)` or `<<expr = result>>` as exact reduced `int64 / uint64` fractions in under `1 us`.
+3. `inkling-forge` post-training and evaluation (`forge/`, `bench/`). Two-stage masked LoRA SFT + on-policy GRPO pipeline with 50/50 WiSE-FT linear weight interpolation (`0.5 * W_base + 0.5 * W_ft`) on `Qwen/Qwen3.5-0.8B` and `Qwen/Qwen3.5-2B`, checked with 13-gram and 8-gram decontamination (`0 / 3,774` held-out evaluation prompt overlaps).
 
 ```mermaid
 flowchart LR
-    subgraph Runtime["Local Runtime (~224 KB C11 + llama.cpp)"]
+    subgraph Runtime["Local Runtime (~264 KB C11 + llama.cpp)"]
         UI["Web UI (:8080)"] --> Daemon["mgpu-daemon (C11 + BearSSL)"]
-        Daemon <-->|"OpenAI HTTP (:8081)"| Engine["llama-server (Mali / Metal / CUDA)"]
+        Daemon <-->|"OpenAI tools HTTP (:8081)"| Engine["llama-server (Mali / Metal / CUDA)"]
         Daemon -->|"<= 2.4 KB packets"| WikiWeb["TLS 1.2 Search + Scraper"]
-        Daemon -->|"<<expr = val>>"| FractionALU["64-Bit Rational Math"]
+        Daemon -->|"calc() / <<expr>>"| FractionALU["64-Bit Rational Math"]
     end
 
-    subgraph Training["inkling-forge Post-Training"]
-        Teacher["Inkling-2-Mini + DSpark"] -->|"499 verified traces"| SFT["Masked LoRA SFT (r=64)"]
-        SFT --> GRPO["On-Policy GRPO (r=32)"]
-        GRPO --> Weights["BF16 Safetensors + Q4_K_M GGUF"]
+    subgraph Training["inkling-forge v4 Post-Training"]
+        Data["850 Verified Native-Tool Traces"] --> SFT["Masked LoRA SFT (r=32 / r=16)"]
+        SFT --> GRPO["On-Policy GRPO RL (r=16 / r=8)"]
+        GRPO --> WiSE["50/50 WiSE-FT Merge + Q4_K_M GGUF"]
     end
 
-    Weights --> Engine
+    WiSE --> Engine
 ```
 
 ## Released weights and logs (`Apache-2.0`)
 
 | Artifact | Format / Size | Link |
 | :--- | :--- | :--- |
-| `Inkling-2-Distill-Qwen3.5-2B-v3` | `4.2 GB` `BF16` Safetensors | [`MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3`](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3) |
-| `Inkling-2-Distill-Qwen3.5-2B-v3-GGUF` | `1.26 GB` `Q4_K_M` GGUF + LoRA adapter | [`MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3-GGUF`](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3-GGUF) |
-| `Inkling-2-Distill-Qwen3.5-0.8B-v3` | `1.6 GB` `BF16` Safetensors | [`MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3`](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3) |
-| `Inkling-2-Distill-Qwen3.5-0.8B-v3-GGUF` | `522 MB` `Q4_K_M` GGUF + LoRA adapter | [`MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3-GGUF`](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3-GGUF) |
-| Training traces + `12,112` eval predictions | `499` verified trajectories + JSONL logs | [`datasets/MoAusaf/Inkling-2-Edge-Orchestrator-MultiTurn-v2`](https://huggingface.co/datasets/MoAusaf/Inkling-2-Edge-Orchestrator-MultiTurn-v2) |
+| `Inkling-2-Distill-Qwen3.5-2B-v4` | `4.2 GB` `BF16` Safetensors + `peft_lora_adapter_full` | [`MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v4`](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v4) |
+| `Inkling-2-Distill-Qwen3.5-2B-v4-GGUF` | `1.26 GB` `Q4_K_M` GGUF (WiSE-FT `0.5` + full-LoRA `1.0`) | [`MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v4-GGUF`](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v4-GGUF) |
+| `Inkling-2-Distill-Qwen3.5-0.8B-v4` | `1.6 GB` `BF16` Safetensors + `peft_lora_adapter_full` | [`MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v4`](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v4) |
+| `Inkling-2-Distill-Qwen3.5-0.8B-v4-GGUF` | `522 MB` `Q4_K_M` GGUF (WiSE-FT `0.5` + full-LoRA `1.0`) | [`MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v4-GGUF`](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v4-GGUF) |
+| Training traces + per-item eval logs | `850` `v4` + `499` `v3` traces + `30,000+` JSONL predictions | [`datasets/MoAusaf/Inkling-2-Edge-Orchestrator-MultiTurn-v2`](https://huggingface.co/datasets/MoAusaf/Inkling-2-Edge-Orchestrator-MultiTurn-v2) |
 
-## Post-training results: what improved and what regressed
+Earlier `v3` and `v2` checkpoints remain available on Hugging Face for comparison (`MoAusaf/Inkling-2-Distill-Qwen3.5-{2B,0.8B}-v3*`).
 
-On a slow phone decoding at `10` to `15 tok/s`, a model that spends `3,000` `<think>` tokens takes three to five minutes to answer a single prompt. To test edge latency budgets fairly (`<= 512` to `1,280` tokens per turn, `temperature = 0.0`, identical 16-slot `RTX PRO 4500` harness), we compare our distilled `Q4_K_M` models against **two** unmodified `Qwen3.5` base controls:
+## Post-training results (`v3` -> `v4` vs. stock `Qwen3.5` controls)
 
-1. `Base (Default <think>)`: Stock `Qwen3.5` with default thinking enabled under the mobile token cap. It frequently runs out of tokens mid-thought before printing a final answer.
-2. `Base (No-Think, enable_thinking=False)`: Stock `Qwen3.5` with its built-in non-thinking template flag enabled. This is the fair iso-budget baseline because it answers directly inside `~75` to `380` tokens without getting truncated.
+On a phone decoding at `10` to `15 tok/s`, a model that spends `3,000` `<think>` tokens takes several minutes to answer one question. To evaluate under realistic mobile latency caps (`<= 512` to `1,280` tokens per turn, `temperature = 0.0`, identical 16-slot `RTX PRO 4500` `llama-server` + C11 `mgpu-daemon` harness), we test all `Q4_K_M` GGUFs against **both** stock `Qwen3.5` settings:
+
+1. `Base (Default <think>)`: Stock `Qwen3.5` with default thinking left on. Under a 1K token cap it often runs out of tokens mid-thought.
+2. `Base (No-Think, enable_thinking=False)`: Stock `Qwen3.5` with its built-in non-thinking template flag enabled under the exact same native `<tools>` (`web_search`, `calc`) C11 harness. This is the fair iso-budget baseline.
 
 ### `2B` tier (`1.26 GB` `Q4_K_M`, `N = 1,514` items per run)
 
-| Benchmark (`N`) | `2B Base` (Default `<think>`, 1K cap) | `2B Base` (`No-Think`, Fair Iso-Budget) | `Inkling-2-Distill-2B-v2` | `Inkling-2-Distill-2B-v3` | `2B-v3` vs. Fair `No-Think` Base |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Bamboogle** (`125`, Multi-hop search SubEM / F1) | 20.00% / 5.7% | 12.80% / 6.7% | 23.20% / 15.5% | **23.20% / 16.4%** | **+10.40 pts** (`+9.7` F1) |
-| **Google FRAMES** (`150`, 2 to 4 hop Wiki SubEM / F1) | 10.67% / 1.3% | **8.67%** / 7.0% | 8.00% / 8.9% | 8.00% / **13.0%** | `-0.67 pts` (**`+6.0` F1**) |
-| **BFCL v3 Live Simple** (`258`, Function AST) | **65.50%** | 56.59% | 37.60% | **65.12%** | **+8.53 pts** |
-| **BFCL v3 Irrelevance** (`240`, Tool abstention) | 80.00% | **90.42%** | 82.92% | 74.17% | `-16.25 pts` |
-| **Google IFEval** (`541`, Prompt Strict / Inst Loose) | 1.29% / 1.0% | **64.70% / 77.7%** | 36.60% / 51.2% | 40.85% / 53.2% | `-23.85 pts` |
-| **OpenAI GSM8K** (`200`, Math test) | 13.00% | **64.00%** | 57.50% | 53.50% | `-10.50 pts` |
-| **6-benchmark unweighted mean** | 31.74% | **49.53%** | 40.97% | 44.14% | `-5.39 pts` |
-| **Suite GPU wall-clock time** (`1,514` items) | `712.4s` | **`447.3s`** | `908.5s` | `759.9s` | `+312.6s` (concise `<think>` + extra search hops) |
+| Benchmark (`N`) | `2B Base` (Default `<think>`) | `2B Base` (`No-Think`, Fair Iso-Harness) | `2B-v3` | `2B-v4` (`<think>`) | `2B-v4` (`No-Think`) | Best `2B-v4` vs. `No-Think` Base |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Bamboogle** (`125`, Multi-hop SubEM / F1) | 20.00% / 5.7% | **24.00%** / 8.2% | 14.80% / 16.4% | 19.20% / **12.6%** (`24.1%` F1 full-LoRA) | 20.00% / 9.8% | `-4.00 pts` SubEM (`+4.4` to `+15.9` F1) |
+| **Google FRAMES** (`150`, 2 to 4 hop SubEM / F1) | 10.67% / 1.3% | 13.33% / **10.1%** | 10.00% / 13.0% | **14.00%** / 9.1% (`11.0%` F1 full-LoRA) | 10.00% / 6.4% | **`+0.67 pts`** |
+| **BFCL v3 Live Simple** (`258`, Function AST) | 65.50% | 57.36% | 37.60% | **67.44%** | 53.10% | **`+10.08 pts`** |
+| **BFCL v3 Irrelevance** (`240`, Tool abstention) | 80.00% | 90.83% | 62.08% | 74.58% (`89.17%` full-LoRA) | **91.25%** (`96.67%` full-LoRA) | **`+0.42 pts`** |
+| **Google IFEval** (`541`, Prompt Strict / Inst Loose) | 1.29% / 1.0% | **66.17% / 78.3%** | 72.83% / 81.3% | 56.01% / 70.3% | 60.44% / 74.8% | `-5.73 pts` |
+| **OpenAI GSM8K** (`200`, `calc` tool test) | 13.00% | 66.00% | **67.50%** | 66.00% | **67.50%** | **`+1.50 pts`** |
+| **6-benchmark unweighted mean** | 31.74% | **52.95%** | 44.14% | 49.54% | 50.38% | `-2.57 pts` (`+6.24 pts` vs. `v3`) |
+| **Suite GPU wall-clock time** (`1,514` items) | `712.4s` | `696.1s` | `759.9s` | `661.5s` | **`373.7s`** | **`-322.4s`** (`1.86x` faster in `No-Think`) |
 
 ### `0.8B` tier (`522 MB` `Q4_K_M`, `N = 1,514` items per run)
 
-| Benchmark (`N`) | `0.8B Base` (Default `<think>`, 1K cap) | `0.8B Base` (`No-Think`, Fair Iso-Budget) | `Inkling-2-Distill-0.8B-v2` | `Inkling-2-Distill-0.8B-v3` | `0.8B-v3` vs. Fair `No-Think` Base |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Bamboogle** (`125`, Multi-hop search SubEM / F1) | 0.00% / 0.0% | 7.20% / 5.3% | **12.80%** / 7.9% | **10.40% / 8.6%** | **+3.20 pts** (`+3.3` F1) |
-| **Google FRAMES** (`150`, 2 to 4 hop Wiki SubEM / F1) | 0.00% / 0.7% | **6.00% / 8.9%** | 3.33% / 4.2% | **6.00%** / 7.4% | `0.00 pts` |
-| **BFCL v3 Live Simple** (`258`, Function AST) | **53.88%** | 34.11% | 21.32% | **50.00%** | **+15.89 pts** |
-| **BFCL v3 Irrelevance** (`240`, Tool abstention) | 71.67% | **94.58%** | 71.67% | 63.75% | `-30.83 pts` |
-| **Google IFEval** (`541`, Prompt Strict / Inst Loose) | 1.11% / 0.8% | **51.94% / 66.0%** | 21.44% / 33.7% | 16.82% / 30.3% | `-35.12 pts` |
-| **OpenAI GSM8K** (`200`, Math test) | 0.00% | **36.50%** | 25.50% | 23.50% | `-13.00 pts` |
-| **6-benchmark unweighted mean** | 21.11% | **38.39%** | 26.01% | 28.41% | `-9.98 pts` |
-| **Suite GPU wall-clock time** (`1,514` items) | `666.2s` | **`481.9s`** | `734.2s` | `650.0s` | `+168.1s` |
+| Benchmark (`N`) | `0.8B Base` (Default `<think>`) | `0.8B Base` (`No-Think`, Fair Iso-Harness) | `0.8B-v3` | `0.8B-v4` (`<think>`) | `0.8B-v4` (`No-Think`) | `0.8B-v4 (<think>)` vs. `No-Think` Base |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Bamboogle** (`125`, Multi-hop SubEM / F1) | 0.00% / 0.0% | 12.80% / 5.3% | 10.40% / 8.6% | **19.20% / 12.5%** | 7.20% / 6.5% | **`+6.40 pts`** (`+7.2` F1) |
+| **Google FRAMES** (`150`, 2 to 4 hop SubEM / F1) | 0.00% / 0.7% | **9.33%** / 7.9% | 6.00% / 7.4% | **9.33% / 9.6%** | 8.67% / 9.0% | **`0.00 pts`** (`+1.7` F1) |
+| **BFCL v3 Live Simple** (`258`, Function AST) | 53.88% | 32.56% | 11.63% | **56.98%** | 49.22% | **`+24.42 pts`** |
+| **BFCL v3 Irrelevance** (`240`, Tool abstention) | 71.67% | **94.17%** | 56.25% | 63.33% (`89.17%` full-LoRA) | 85.83% (`94.58%` full-LoRA) | `-30.84 pts` (`+0.41` full-LoRA `No-Think`) |
+| **Google IFEval** (`541`, Prompt Strict / Inst Loose) | 1.11% / 0.8% | **53.05% / 66.6%** | 16.82% / 30.3% | 40.48% / 54.7% | 47.50% / 63.9% | `-12.57 pts` |
+| **OpenAI GSM8K** (`200`, `calc` tool test) | 0.00% | 36.50% | 18.50% | **47.50%** | 29.00% | **`+11.00 pts`** |
+| **6-benchmark unweighted mean** | 21.11% | **39.73%** | 28.41% | **39.47%** | 37.90% | `-0.26 pts` (**`+11.06 pts` vs. `v3`**) |
+| **Suite GPU wall-clock time** (`1,514` items) | `666.2s` | `550.8s` | `650.0s` | `782.8s` | **`376.3s`** | `-174.5s` in `No-Think` |
 
-### Key takeaways from the numbers
+### What we learned from `v3` -> `v4`
 
-1. **Where short `<think>` distillation genuinely beats `No-Think` Base:**
-   - **Multi-hop search (`Bamboogle` and `FRAMES` F1):** Turning thinking off on stock `Qwen3.5-2B` makes it answer fast (`447s`), but it averages only `0.46` search hops on `Bamboogle` (`12.80%` SubEM, `6.67%` F1). `2B-v3` averages `1.15` hops and reaches **`23.20%` SubEM (`16.44%` F1)** on `Bamboogle` (`+10.40 pts`) and **`13.01%` F1** on `FRAMES` (vs. `7.03%`).
-   - **Schema function calling (`BFCL Live Simple`):** Turning thinking off drops stock `Qwen3.5` from `65.50%` to `56.59%` (`2B`) and `53.88%` to `34.11%` (`0.8B`). `v3` keeps `<think>` short (`~150` to `250` tokens) and recovers **`65.12%`** (`+8.53 pts` over `No-Think` on `2B`) and **`50.00%`** (`+15.89 pts` over `No-Think` on `0.8B`).
-2. **Where our 499-example fine-tune regressed (and why):**
-   - Compared to `Default <think>` under a 1K cap (`1.29%` `IFEval`, `13.00%` `GSM8K`), `v3` looks like a `+39 pt` jump, because `Default <think>` gets cut off mid-sentence. Compared to the fair **`No-Think`** baseline (`64.70%` `IFEval`, `64.00%` `GSM8K`, `90.42%` `BFCL Irrelevance`), `v3` lost `10` to `24` points on non-search tasks.
-   - Root cause: we adapted all 186 linear matrices at `lr = 2.8e-4` for 2 epochs on only `499` trajectories (`339` custom `<search>`/abstention traces + `160` `APIGen` tool traces) with `<think>` forced on every turn and zero `IFEval`-style formatting replay.
-   - Inspection of `FRAMES` failure logs also showed multi-hop query stuffing: on 3-hop questions, the `2B` model often packs keywords from multiple hops into one query, which fails against MediaWiki `srsearch`'s strict boolean `AND` matching.
+1. **Fixing the C11 runtime and speaking native `<tools>` lifted stock `Qwen3.5` before touching any weights.**
+   In `v3`, the C11 daemon used a custom `<search>` XML tag, truncated MediaWiki responses larger than `245 KB` (such as *United States* or *World War II*) before `"search":[`, and split UTF-8 accented proper nouns (`Jürgen` -> `rgen`). Unifying `mgpu-daemon` on `Qwen3.5`'s native OpenAI `<tools>` format and adding `&exchars=65000&exlimit=1` + UTF-8 letter handling pushed unmodified `Qwen3.5-2B-Base (No-Think)` from `12.80%` to `24.00%` on `Bamboogle` (`49.53%` -> `52.95%` macro).
+2. **Where `v4` (`SFT + On-Policy GRPO + 50/50 WiSE-FT`) beats `Base (No-Think)`:**
+   - **`0.8B-v4` (`522 MB`) beats `0.8B-Base (No-Think)` on 4 of 6 pillars:** `BFCL Live Simple` jumps `+24.42 pts` (`32.56%` -> **`56.98%`**, matching `2B-Base`'s `57.36%` at half the memory footprint), `GSM8K` jumps `+11.00 pts` (`36.50%` -> **`47.50%`**), `Bamboogle` jumps `+6.40 pts` (`12.80%` -> **`19.20%`**, `2.35x` F1), and `FRAMES` ties at `9.33%` (`9.6%` vs `7.9%` F1). Overall `0.8B` macro rises `+11.06 pts` from `v3` (`28.41%` -> `39.47%`).
+   - **`2B-v4` (`1.26 GB`) improves tool calling, multi-hop precision, and abstention over `v3` (`44.14%` -> `50.38%`):** `BFCL Live Simple` reaches **`67.44%`** (`+10.08 pts` over `2B-Base No-Think` and `+29.84 pts` over `v3`), `FRAMES` reaches **`14.00%`**, `GSM8K` reaches **`67.50%`**, and `BFCL Irrelevance` recovers from `v3`'s `62.08%` over-triggering drop back up to **`89.17%` / `91.25%`** (`96.67%` on full-LoRA `No-Think`). On `Bamboogle`, full-LoRA `2B-v4` reaches `13.6%` strict Exact Match and `24.1%` token F1 (`3.4x` `Base No-Think`'s `4.0%` strict EM / `8.2%` F1), while `Base No-Think`'s longer paragraph answers score `4.0 pts` higher on loose substring containment (`24.00%` vs `20.00%`).
+3. **Remaining trade-off (`IFEval` formatting vs. specialist tool adaptation):**
+   Even with lower rank (`r=32+16` on `2B`, `r=16+8` excluding Gated DeltaNet recurrent projections on `0.8B`), `180` strict-verified `IFEval`-style replay traces, and `50/50` WiSE-FT interpolation, adapting a `0.8B` or `2B` model on `850` tool trajectories still costs `5.73 pts` on `2B` `IFEval` (`60.44%` vs `66.17%`) and `5.55` to `12.57 pts` on `0.8B` `IFEval`. If your workload is pure constrained copywriting without tool calls, stock `Qwen3.5` with `enable_thinking=False` remains the better choice; if you need `522 MB` to `1.26 GB` schema function calling and multi-hop search, `v4` gives much stronger tool execution.
 
 ## Hardware benchmarks on unrooted Realme 8i (`Mali-G57 MC2`)
 
 ### `/dev/mali0` Job Manager compute (`include/mali_raw.h`, `kernels/valhall_kernels.h`)
 
-*Hardware scope:* `mali_raw.h` targets ARM Mali's **Job Manager (`JM`)** `mali_kbase` kernel UAPI used on Bifrost and 1st/2nd-generation Valhall GPUs (`Mali-G52`, `G57`, `G77`, `G78`), which still power a large share of budget Android devices. Newer flagship Mali GPUs (`Mali-G710` and later) replaced Job Manager with the Command Stream Frontend (`CSF`) UAPI and are not supported by `mali_raw.h` (`llama.cpp` CPU/Vulkan/Metal/CUDA paths still run everywhere).
+*Hardware scope:* `mali_raw.h` targets ARM Mali's **Job Manager (`JM`)** `mali_kbase` kernel UAPI used on Bifrost and 1st/2nd-generation Valhall GPUs (`Mali-G52`, `G57`, `G77`, `G78`). Newer flagship Mali GPUs (`Mali-G710` and later) use the Command Stream Frontend (`CSF`) UAPI and are not supported by `mali_raw.h` (`llama.cpp` CPU/Vulkan/Metal/CUDA paths still run across platforms).
 
 - Cold driver initialization: **`1.57 ms`** (`mali_raw.h`) vs. `202.40 ms` (Vulkan 1.1) and `194.12 ms` (OpenCL 3.0).
 - 100-kernel chained hardware job graph (`next_job`): **`0.70 ms`** (`7.0 us/kernel`) vs. `1.86 ms` (Vulkan) and `3.05 ms` (OpenCL).
@@ -111,17 +113,17 @@ exp-edge-gpu-compute/
 │   ├── mali_raw.h             # Direct /dev/mali0 Job Manager (JM) compute driver
 │   ├── mgpu_flash_moe.h       # UFS 2.1 LFU-Clock >RAM MoE expert streamer
 │   ├── mgpu_llama_hetero.h    # ARMv8.2 big.LITTLE thread work-split scheduler
-│   ├── mgpu_raw_tools.h       # C11 BearSSL TLS 1.2 search, Infobox parser & HTML stripper
+│   ├── mgpu_raw_tools.h       # C11 BearSSL TLS 1.2 search, UTF-8 MediaWiki parser & OpenAI tools client
 │   └── mgpu_rechen.h          # Exact 64-bit GCD-reduced fraction calculator
 ├── kernels/
 │   └── valhall_kernels.h      # Raw 64-bit Valhall v9 IDP.v4s8 & 4x16 tiled Q8_0 GEMM
 ├── src/
-│   └── mgpu_phone_daemon.c    # 224 KB C11 local agent daemon & offline web UI (:8080)
+│   └── mgpu_phone_daemon.c    # 264 KB C11 local agent daemon & offline web UI (:8080)
 ├── app/webui/                 # Zero-CDN single-file web UI
 ├── patches/                   # llama.cpp big.LITTLE + Flash-MoE patch
 ├── scripts/                   # Build & ADB phone deployment scripts
-├── forge/                     # Python post-training, 13-gram audit & benchmark harness
-└── bench/                     # Realme 8i silicon logs & 12,112-item evaluation JSONs
+├── forge/                     # Python post-training, 13-gram/8-gram audit & benchmark harness
+└── bench/                     # Realme 8i silicon logs & Wave-2/3/4 evaluation JSONs
 ```
 
 ## Running locally
@@ -131,7 +133,7 @@ exp-edge-gpu-compute/
 cd forge
 uv venv --python 3.12 && uv pip install -e ".[cuda]"
 
-# Run unit tests (13-gram audit, token loss masking, LoRA merge math, BFCL & IFEval graders)
+# Run unit tests (13-gram audit, segment-delta token loss masking, LoRA merge math, BFCL & IFEval graders)
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 
 # Start local telemetry & benchmark UI on http://127.0.0.1:8787
@@ -141,11 +143,11 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 ### 2. Local C11 `mgpu-daemon` + `llama-server` (`:8080`)
 ```bash
 HF_HUB_DISABLE_XET=1 huggingface-cli download \
-  MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3-GGUF \
-  inkling-2-distill-qwen3.5-2b-v3-q4_k_m.gguf \
+  MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v4-GGUF \
+  inkling-2-distill-qwen3.5-2b-v4-q4_k_m.gguf \
   --local-dir models
 
-ln -sf inkling-2-distill-qwen3.5-2b-v3-q4_k_m.gguf models/inkling-2-distill-qwen3.5-2b-q4_k_m.gguf
+ln -sf inkling-2-distill-qwen3.5-2b-v4-q4_k_m.gguf models/inkling-2-distill-qwen3.5-2b-q4_k_m.gguf
 
 MGPU_DATA_DIR="$PWD/models" \
 MGPU_WEBUI_DIR="$PWD/app/webui" \
@@ -153,27 +155,27 @@ MGPU_SERVER_BIN="$PWD/build/llama-host/bin/llama-server" \
 ./build/mgpu-daemon-mac 8080
 ```
 
-### 3. Reproducing the `No-Think` vs. distilled 6-benchmark evaluation
+### 3. Reproducing the 6-benchmark evaluation
 ```bash
-# Distilled model (concise <think> enabled)
+# Distilled v4 model (<think> enabled)
 HF_HUB_DISABLE_XET=1 inkling-forge bench-industry \
-  --label "Inkling-2-Distill-Qwen3.5-2B-v3" \
-  --slug "inkling_2b_v3" \
-  --out-json bench/industry/industry_inkling_2b_v3.json
+  --label "Inkling-2-Distill-Qwen3.5-2B-v4" \
+  --slug "inkling_2b_v4" \
+  --out-json bench/industry/industry_inkling_2b_v4.json
 
-# Fair iso-budget stock base control (enable_thinking=False)
+# Fair iso-harness stock base control (enable_thinking=False)
 HF_HUB_DISABLE_XET=1 inkling-forge bench-industry \
   --label "Qwen3.5-2B-Base (No-Think)" \
-  --slug "qwen35_2b_base_nothink" \
+  --slug "qwen35_2b_base_nothink_v4" \
   --no-think \
-  --out-json bench/industry/industry_qwen35_2b_base_nothink.json
+  --out-json bench/industry/industry_qwen35_2b_base_nothink_v4.json
 ```
 
-### 4. Pushing `v3` GGUFs and `mgpu-daemon` to an Android phone over ADB
+### 4. Pushing `v4` GGUFs and `mgpu-daemon` to an Android phone over ADB
 ```bash
-./scripts/push_v3_to_phone.sh
+./scripts/push_v4_to_phone.sh
 ```
 
 ## License and attribution
 
-Released under the **Apache License 2.0** ([`LICENSE`](LICENSE), [`NOTICE`](NOTICE)). Base models are [`Qwen/Qwen3.5-2B`](https://huggingface.co/Qwen/Qwen3.5-2B) and [`Qwen/Qwen3.5-0.8B`](https://huggingface.co/Qwen/Qwen3.5-0.8B) (`Apache-2.0`), teacher trajectories were sampled from Thinking Machines Lab's [`Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (`Apache-2.0`), and function-calling seed schemas were adapted from `APIGen` (`CC-BY-4.0`).
+Released under the **Apache License 2.0** ([`LICENSE`](LICENSE), [`NOTICE`](NOTICE)). Base models are [`Qwen/Qwen3.5-2B`](https://huggingface.co/Qwen/Qwen3.5-2B) and [`Qwen/Qwen3.5-0.8B`](https://huggingface.co/Qwen/Qwen3.5-0.8B) (`Apache-2.0`). Training data sources are strictly permissive: teacher trajectories from Thinking Machines Lab's [`Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (`Apache-2.0`), multi-hop decompositions adapted from `MuSiQue` (`CC-BY-4.0`), function-calling schemas adapted from `APIGen` (`CC-BY-4.0`), verifiable formatting prompts adapted from `Tulu-3` (`ODC-BY`), and math/dialogue prompts from `GSM8K`, `UltraChat` (`MIT`), and `OASST2` (`Apache-2.0`).

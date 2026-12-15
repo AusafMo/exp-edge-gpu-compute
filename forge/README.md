@@ -1,33 +1,32 @@
 # inkling-forge
 
-`inkling-forge` (`Apache-2.0`) is the post-training, 13-gram decontamination, GGUF quantization, and benchmark package inside [`exp-edge-gpu-compute`](https://github.com/AusafMo/exp-edge-gpu-compute).
+`inkling-forge` (`Apache-2.0`) is the post-training, decontamination, GGUF quantization, and benchmark package inside [`exp-edge-gpu-compute`](https://github.com/AusafMo/exp-edge-gpu-compute).
 
-It trains `Qwen/Qwen3.5-0.8B` (`522 MB` `Q4_K_M`) and `Qwen/Qwen3.5-2B` (`1.26 GB` `Q4_K_M`) on verified multi-turn web search (`<search> -> <tool_response>`), OpenAI JSON-Schema function calling (`<tools> -> <tool_call>`), tool abstention, and 64-bit fraction offloading (`<<expr = result>>`) sampled from Thinking Machines Lab's `Inkling-2-Mini` (`+ DSpark`).
+It adapts `Qwen/Qwen3.5-0.8B` (`522 MB` `Q4_K_M`) and `Qwen/Qwen3.5-2B` (`1.26 GB` `Q4_K_M`) on native OpenAI `<tools>` multi-turn web search (`web_search`), exact rational arithmetic (`calc`), schema function calling, contrastive tool abstention, and verified instruction-following replay.
 
-## How the pipeline works
+## How the Wave-4 (`v4`) pipeline works
 
-1. **13-gram decontamination (`src/inkling_forge/decontaminate.py`):** Checks every candidate prompt against `2,655` official evaluation prompts (`Bamboogle`, `Google FRAMES`, `BFCL Irrelevance`, `BFCL Live Simple`, `Google IFEval`, `GSM8K-test`, `SimpleQA`, `MMLU-Pro`) and drops any overlap (`0 / 2,655` overlaps in the released `499`-trajectory set).
-2. **Token loss masking (`src/inkling_forge/multiturn.py`):** Sets `labels = -100` on `system`, `<tools>...</tools>`, `user`, and every retrieved `<tool_response>...</tool_response>` span so gradient updates apply only to assistant reasoning and tool decisions.
-3. **Two-stage LoRA SFT + GRPO (`scripts/remote_wave3_train.py`, `scripts/fuse_peft_cpu.py`):**
-   - Stage 1 runs LoRA SFT (`r=64, alpha=128`) across all 12 language-model linear module types (`186` matrices across the 24 Gated DeltaNet, Full-Attention, and SwiGLU layers) on `499` verified traces (`339` multi-turn search/abstention traces + `160` AST-verified `APIGen` and Hammer-2.1 irrelevance traces).
-   - Stage 2 merges Stage 1, attaches an `r=32` LoRA adapter, and runs on-policy group rollouts ($G=4$) computing reference log-probabilities via `disable_adapter()` (`0 MB` extra VRAM), then stacks the two LoRA adapters (`rank 96`) for CPU BF16 fusion and `llama.cpp` `Q4_K_M` quantization.
+1. **13-gram + 8-gram decontamination (`src/inkling_forge/decontaminate.py`, `src/inkling_forge/wave4_v4.py`):** Indexes `3,774` held-out evaluation prompts across `Bamboogle`, `Google FRAMES`, `BFCL Irrelevance`, `BFCL Live Simple`, `Google IFEval`, `GSM8K-test`, `SimpleQA`, and `MMLU-Pro`, verifying `0` overlaps across all `850` SFT trajectories and `266` GRPO scenarios.
+2. **KV-cache-exact segment-delta loss masking (`src/inkling_forge/multiturn.py`):** Tokenizes prompt and completion increments separately so cross-boundary `\n\n` BPE merges never swallow the closing `</think>` supervision on empty-`<think>` turns, while setting `labels = -100` on `system`, `<tools>`, `user`, and `<tool_response>` spans.
+3. **Low-LR Masked LoRA SFT + On-Policy GRPO + 50/50 WiSE-FT (`scripts/remote_wave4_train.py`, `scripts/fuse_peft_cpu.py`):**
+   - `2B-v4`: `r=32` SFT (`1.5` epochs, `lr=6e-5`) + `r=16` on-policy GRPO (`32` active non-zero-variance updates across 7 deterministic RLVR verifiers, `lr=1e-5`).
+   - `0.8B-v4`: `r=16` SFT (`1.2` epochs, `lr=4e-5`, `--exclude-deltanet-gates` freezing recurrent Gated DeltaNet state gates) + `r=8` on-policy GRPO (`24` active updates, `lr=6e-6`).
+   - Fuses into BF16 with `--wise-alpha 0.5` (`0.5 * W_base + 0.5 * W_ft`) on CPU and quantizes to `Q4_K_M` GGUF.
 
 ## Evaluation results (`N = 1,514` items per run, `Q4_K_M` GGUF)
 
-Evaluated against both stock `Default <think>` (under the mobile token cap) and stock `No-Think` (`enable_thinking=False`, the fair iso-budget control):
+Evaluated under the unified C11 native `<tools>` harness against stock `Default <think>` and fair iso-harness `No-Think` (`enable_thinking=False`) controls:
 
-| Benchmark (`N`) | `0.8B Base` (`No-Think`) | `0.8B-v3` (`522 MB`) | `2B Base` (Default `<think>`) | `2B Base` (`No-Think`) | `2B-v3` (`1.26 GB`) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Bamboogle** (`125`, SubEM / F1) | 7.20% / 5.3% | **10.40% / 8.6%** | 20.00% / 5.7% | 12.80% / 6.7% | **23.20% / 16.4%** |
-| **Google FRAMES** (`150`, SubEM / F1) | **6.00% / 8.9%** | **6.00%** / 7.4% | 10.67% / 1.3% | **8.67%** / 7.0% | 8.00% / **13.0%** |
-| **BFCL v3 Live Simple** (`258`, AST) | 34.11% | **50.00%** | **65.50%** | 56.59% | **65.12%** |
-| **BFCL v3 Irrelevance** (`240`, Abstain) | **94.58%** | 63.75% | 80.00% | **90.42%** | 74.17% |
-| **Google IFEval** (`541`, Strict / Loose) | **51.94% / 66.0%** | 16.82% / 30.3% | 1.29% / 1.0% | **64.70% / 77.7%** | 40.85% / 53.2% |
-| **OpenAI GSM8K** (`200`, Test) | **36.50%** | 23.50% | 13.00% | **64.00%** | 53.50% |
-| **6-benchmark unweighted mean** | **38.39%** | 28.41% | 31.74% | **49.53%** | 44.14% |
-| **Suite GPU wall-clock time** | **`481.9s`** | `650.0s` | `712.4s` | **`447.3s`** | `759.9s` |
-
-Concise `<think>` distillation improves multi-hop search (`+10.40 pts` on `Bamboogle`, `13.0%` vs. `7.0%` F1 on `FRAMES`) and live function-calling schema resolution (`+8.53 pts` on `2B`, `+15.89 pts` on `0.8B` over `No-Think`), while high-LR adaptation (`2.8e-4`) on only `499` examples without general formatting replay causes forgetting on `IFEval`, `GSM8K`, and `BFCL Irrelevance` relative to `No-Think` Base.
+| Benchmark (`N`) | `0.8B Base` (`No-Think`) | `0.8B-v3` | `0.8B-v4` (`<think>`) | `2B Base` (`No-Think`) | `2B-v3` | `2B-v4` (`<think>`) | `2B-v4` (`No-Think`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Bamboogle** (`125`, SubEM / F1) | 12.80% / 5.3% | 10.40% / 8.6% | **19.20% / 12.5%** | **24.00%** / 8.2% | 14.80% / 16.4% | 19.20% / **12.6%** | 20.00% / 9.8% |
+| **Google FRAMES** (`150`, SubEM / F1) | **9.33%** / 7.9% | 6.00% / 7.4% | **9.33% / 9.6%** | 13.33% / **10.1%** | 10.00% / 13.0% | **14.00%** / 9.1% | 10.00% / 6.4% |
+| **BFCL v3 Live Simple** (`258`, AST) | 32.56% | 11.63% | **56.98%** | 57.36% | 37.60% | **67.44%** | 53.10% |
+| **BFCL v3 Irrelevance** (`240`, Abstain) | **94.17%** | 56.25% | 63.33% (`89.17%` full-LoRA) | 90.83% | 62.08% | 74.58% (`89.17%` full-LoRA) | **91.25%** |
+| **Google IFEval** (`541`, Strict / Loose) | **53.05% / 66.6%** | 16.82% / 30.3% | 40.48% / 54.7% | **66.17% / 78.3%** | **72.83%** / 81.3% | 56.01% / 70.3% | 60.44% / 74.8% |
+| **OpenAI GSM8K** (`200`, `calc` tool) | 36.50% | 18.50% | **47.50%** | 66.00% | **67.50%** | 66.00% | **67.50%** |
+| **6-benchmark unweighted mean** | **39.73%** | 28.41% | **39.47%** | **52.95%** | 44.14% | 49.54% | 50.38% |
+| **Suite GPU wall-clock time** | `550.8s` | `650.0s` | `782.8s` | `696.1s` | `759.9s` | `661.5s` | **`373.7s`** |
 
 ## Commands
 
@@ -35,25 +34,26 @@ Concise `<think>` distillation improves multi-hop search (`+10.40 pts` on `Bambo
 cd forge
 uv venv --python 3.12 && uv pip install -e ".[cuda]"
 
-# Fuse PEFT adapter on CPU (0% GPU usage) & quantize to Q4_K_M GGUF
+# Fuse PEFT adapter on CPU with 50/50 WiSE-FT (--wise-alpha 0.5) & quantize to Q4_K_M GGUF
 python scripts/fuse_peft_cpu.py \
   --base Qwen/Qwen3.5-2B \
-  --adapter runs/wave3_qwen35_2b/peft_adapter_r96 \
-  --out runs/wave3_qwen35_2b/fused_hf
+  --adapter outputs/adapter_2b_v4 \
+  --out outputs/fused_2b_v4 \
+  --wise-alpha 0.5
 
 inkling-forge export-gguf \
-  --hf-dir runs/wave3_qwen35_2b/fused_hf \
+  --hf-dir outputs/fused_2b_v4 \
   --out-dir ../models \
-  --stem inkling-2-distill-qwen3.5-2b-v3 \
+  --stem inkling-2-distill-qwen3.5-2b-v4 \
   --quants Q4_K_M
 
-# Run the 1,514-item benchmark suite (add --no-think for non-thinking base controls)
+# Run the 1,514-item benchmark suite (add --no-think for non-thinking mode)
 HF_HUB_DISABLE_XET=1 inkling-forge bench-industry \
-  --label "Inkling-2-Distill-Qwen3.5-2B-v3" \
-  --slug "inkling_2b_v3" \
+  --label "Inkling-2-Distill-Qwen3.5-2B-v4" \
+  --slug "inkling_2b_v4" \
   --engine-url http://127.0.0.1:8081 \
   --daemon-url http://127.0.0.1:8080 \
-  --out-json ../bench/industry/industry_inkling_2b_v3.json \
+  --out-json ../bench/industry/industry_inkling_2b_v4.json \
   --submissions-dir ../bench/industry/submissions \
   --workers 16
 ```

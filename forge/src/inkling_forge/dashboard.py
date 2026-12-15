@@ -539,14 +539,19 @@ def collect_live_state(repo_root: Path) -> dict:
             "assistant": a_msg[:560],
         })
 
-    # Parse Runpod / MLX training log (prefer Wave-3 or Wave-2 SFT+GRPO log when available)
+    # Parse Runpod / MLX training log (prefer Wave-4 or Wave-3 SFT+GRPO log when available)
+    w4_full_log = repo_root / "forge" / "runs" / "wave4_remote_metrics.log"
     w3_full_log = repo_root / "forge" / "runs" / "wave3_qwen35_2b" / "remote_wave3_final.log"
     w2_full_log = repo_root / "forge" / "runs" / "wave2_qwen35_2b" / "remote_wave2_final.log"
     w1_full_log = repo_root / "forge" / "runs" / "wave1_qwen35_0.8b" / "remote_wave1_final.log"
     mlx_log_path = (
-        w3_full_log
-        if w3_full_log.exists()
-        else (w2_full_log if w2_full_log.exists() else (w1_full_log if w1_full_log.exists() else (runs_dir / "mlx_train.log")))
+        w4_full_log
+        if w4_full_log.exists()
+        else (
+            w3_full_log
+            if w3_full_log.exists()
+            else (w2_full_log if w2_full_log.exists() else (w1_full_log if w1_full_log.exists() else (runs_dir / "mlx_train.log")))
+        )
     )
     loss_points = []
     mlx_tail = ""
@@ -577,10 +582,16 @@ def collect_live_state(repo_root: Path) -> dict:
     distill_bench_json = bench_dir / "wave1_inkling_distill_2b_2g.json"
 
     # Determine pipeline stages
+    w4_prompts = repo_root / "forge" / "data" / "wave4_v4_grpo_scenarios.jsonl"
+    w4_ver = repo_root / "forge" / "data" / "wave4_v4_verified.jsonl"
     w3_prompts = repo_root / "forge" / "data" / "wave3_fc_scenarios.jsonl"
     w2_prompts = repo_root / "forge" / "data" / "wave2_scenarios.jsonl"
     w1_prompts = repo_root / "forge" / "data" / "wave1_prompts.jsonl"
-    if w2_prompts.exists():
+    if w4_ver.exists() and w4_prompts.exists():
+        prompts_cnt = sum(1 for ln in w4_ver.read_text(encoding="utf-8").splitlines() if ln.strip()) + sum(
+            1 for ln in w4_prompts.read_text(encoding="utf-8").splitlines() if ln.strip()
+        )
+    elif w2_prompts.exists():
         prompts_cnt = sum(1 for ln in w2_prompts.read_text(encoding="utf-8").splitlines() if ln.strip())
         if w3_prompts.exists():
             prompts_cnt += sum(1 for ln in w3_prompts.read_text(encoding="utf-8").splitlines() if ln.strip())
@@ -589,7 +600,9 @@ def collect_live_state(repo_root: Path) -> dict:
     w3_ver = repo_root / "forge" / "data" / "wave3_fc_verified.jsonl"
     w2_ver = repo_root / "forge" / "data" / "wave2_multiturn_verified.jsonl"
     gold_cnt = len(v_rows)
-    if w2_ver.exists() and w3_ver.exists():
+    if w4_ver.exists():
+        gold_cnt = sum(1 for ln in w4_ver.read_text(encoding="utf-8").splitlines() if ln.strip())
+    elif w2_ver.exists() and w3_ver.exists():
         gold_cnt = sum(1 for ln in w2_ver.read_text(encoding="utf-8").splitlines() if ln.strip()) + sum(
             1 for ln in w3_ver.read_text(encoding="utf-8").splitlines() if ln.strip()
         )
@@ -598,12 +611,18 @@ def collect_live_state(repo_root: Path) -> dict:
         s2_status = "done"
     else:
         s2_status = "active" if gold_cnt > 0 else "pending"
-    s2 = {"title": "Inkling-2 + DSpark Verifier", "status": s2_status, "detail": f"{gold_cnt} verified gold traces"}
+    s2 = {"title": "Native-Tools Verifier", "status": s2_status, "detail": f"{gold_cnt} verified gold traces"}
 
+    w4_done = (bench_dir / "industry" / "industry_inkling_2b_v4.json").exists() and (
+        bench_dir / "industry" / "industry_inkling_0_8b_v4.json"
+    ).exists()
     w3_done = (bench_dir / "industry" / "industry_inkling_2b_v3.json").exists() and (
         bench_dir / "industry" / "industry_inkling_0_8b_v3.json"
     ).exists()
-    if w3_done:
+    if w4_done:
+        s3_status = "done"
+        mlx_status = "2B-v4 + 0.8B-v4 (SFT+GRPO+WiSE)"
+    elif w3_done:
         s3_status = "done"
         mlx_status = "2B-v3 + 0.8B-v3 (SFT+GRPO)"
     elif fused_2b_ok:
@@ -621,14 +640,17 @@ def collect_live_state(repo_root: Path) -> dict:
     s3 = {"title": "Runpod Blackwell LoRA", "status": s3_status, "detail": mlx_status}
 
     if distill_2b_gguf.exists() and distill_gguf.exists():
-        s4 = {"title": "Edge GGUF Quantize", "status": "done", "detail": "v3: 2B (1.26 GB) + 0.8B (522 MB)"}
+        v_lbl = "v4" if w4_done else "v3"
+        s4 = {"title": "Edge GGUF Quantize", "status": "done", "detail": f"{v_lbl}: 2B (1.26 GB) + 0.8B (522 MB)"}
     elif distill_gguf.exists():
         sz_mb = round(distill_gguf.stat().st_size / (1024 * 1024), 1)
         s4 = {"title": "Edge GGUF Quantize", "status": "done", "detail": f"Q4_K_M ({sz_mb} MB)"}
     else:
         s4 = {"title": "Edge GGUF Quantize", "status": "pending", "detail": "Waiting for fusion"}
 
-    if w3_done:
+    if w4_done:
+        s5 = {"title": "6-Pillar Industry Eval", "status": "done", "detail": "v4 + Iso-Harness Controls Done"}
+    elif w3_done:
         s5 = {"title": "6-Pillar Industry Eval", "status": "done", "detail": "8 Configs (12,112 Evals)"}
     elif (bench_dir / "wave2_inkling_distill_2b_2g.json").exists():
         s5 = {"title": "50kbps 2G A/B Eval", "status": "done", "detail": "Wave 0 + 1 + 2 (SFT+GRPO) Complete"}
@@ -693,13 +715,15 @@ def collect_live_state(repo_root: Path) -> dict:
     ind_dir = bench_dir / "industry"
     for fn, hi in (
         ("industry_qwen35_0_8b_base.json", False),
-        ("industry_qwen35_0_8b_base_nothink.json", False),
-        ("industry_inkling_0_8b_v2.json", False),
-        ("industry_inkling_0_8b_v3.json", True),
+        ("industry_qwen35_0_8b_base_nothink_v4.json", False),
+        ("industry_inkling_0_8b_v3.json", False),
+        ("industry_inkling_0_8b_v4.json", True),
+        ("industry_inkling_0_8b_v4_nothink.json", False),
         ("industry_qwen35_2b_base.json", False),
-        ("industry_qwen35_2b_base_nothink.json", False),
-        ("industry_inkling_2b_v2.json", False),
-        ("industry_inkling_2b_v3.json", True),
+        ("industry_qwen35_2b_base_nothink_v4.json", False),
+        ("industry_inkling_2b_v3.json", False),
+        ("industry_inkling_2b_v4.json", True),
+        ("industry_inkling_2b_v4_nothink.json", True),
     ):
         ip = ind_dir / fn
         if ip.exists():

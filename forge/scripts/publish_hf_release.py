@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-publish_hf_release.py - Generates and updates model cards, dataset cards, and benchmark archives
-                        for Inkling-2-Distill-Qwen3.5 on Hugging Face Hub.
+publish_hf_release.py - Generates and updates model cards and dataset cards for
+                        Inkling-2-Distill-Qwen3.5 (v2, v3, v4) on Hugging Face Hub.
 
 Reads HF_TOKEN or HUGGING_FACE_HUB_TOKEN from environment or ~/.env without printing secrets.
 """
@@ -61,62 +61,59 @@ def _fmt_pct(d: dict[str, Any], *keys: str) -> str:
     return "-"
 
 
-def _fmt_delta(v_new: Any, v_base: Any) -> str:
-    if isinstance(v_new, (int, float)) and isinstance(v_base, (int, float)):
-        diff = v_new - v_base
-        sign = "+" if diff >= 0 else ""
-        return f"{sign}{diff:.2f} pts"
-    return "-"
-
-
 def build_benchmark_markdown_table(ind_dir: Path) -> tuple[str, dict[str, dict[str, Any]]]:
+    m_2b_v4 = _load_json_if_exists(ind_dir / "industry_inkling_2b_v4.json")
+    m_2b_v4_nt = _load_json_if_exists(ind_dir / "industry_inkling_2b_v4_nothink.json")
     m_2b_v3 = _load_json_if_exists(ind_dir / "industry_inkling_2b_v3.json")
     m_2b_v2 = _load_json_if_exists(ind_dir / "industry_inkling_2b_v2.json")
-    m_2b_nt = _load_json_if_exists(ind_dir / "industry_qwen35_2b_base_nothink.json")
+    m_2b_nt = _load_json_if_exists(ind_dir / "industry_qwen35_2b_base_nothink_v4.json")
     m_2b_base = _load_json_if_exists(ind_dir / "industry_qwen35_2b_base.json")
+
+    m_08_v4 = _load_json_if_exists(ind_dir / "industry_inkling_0_8b_v4.json")
+    m_08_v4_nt = _load_json_if_exists(ind_dir / "industry_inkling_0_8b_v4_nothink.json")
     m_08_v3 = _load_json_if_exists(ind_dir / "industry_inkling_0_8b_v3.json")
     m_08_v2 = _load_json_if_exists(ind_dir / "industry_inkling_0_8b_v2.json")
-    m_08_nt = _load_json_if_exists(ind_dir / "industry_qwen35_0_8b_base_nothink.json")
+    m_08_nt = _load_json_if_exists(ind_dir / "industry_qwen35_0_8b_base_nothink_v4.json")
     m_08_base = _load_json_if_exists(ind_dir / "industry_qwen35_0_8b_base.json")
 
     rows = [
         ("Bamboogle (`N=125`, Multi-hop search SubEM)", ("splits", "bamboogle", "sub_em_pct")),
+        ("Bamboogle (`N=125`, Token F1)", ("splits", "bamboogle", "f1_pct")),
         ("Google FRAMES (`N=150`, 2 to 4 hop Wiki SubEM)", ("splits", "frames", "acc_pct")),
-        ("Google FRAMES (`N=150`, Token F1)", ("splits", "frames", "f1_pct")),
         ("BFCL v3 Live Simple (`N=258`, Function AST)", ("splits", "bfcl_live_simple", "ast_acc_pct")),
         ("BFCL v3 Irrelevance (`N=240`, Tool abstention)", ("splits", "bfcl_irrelevance", "acc_pct")),
         ("Google IFEval (`N=541`, Prompt Strict)", ("splits", "ifeval", "prompt_level_strict_acc_pct")),
-        ("OpenAI GSM8K (`N=200`, Math test)", ("splits", "gsm8k", "acc_pct")),
+        ("OpenAI GSM8K (`N=200`, `calc` tool test)", ("splits", "gsm8k", "acc_pct")),
         ("6-benchmark unweighted mean (`N=1,514`)", ("industry_macro_avg_pct",)),
     ]
 
     lines = [
-        "| Benchmark | `0.8B` Default `<think>` | `0.8B` `No-Think` (Fair) | **`0.8B-v3`** | `2B` Default `<think>` | `2B` `No-Think` (Fair) | **`2B-v3`** | `2B-v3` vs. `No-Think` |",
+        "| Benchmark | `0.8B` `No-Think` Base | `0.8B-v3` | **`0.8B-v4` (`<think>`)** | `2B` `No-Think` Base | `2B-v3` | **`2B-v4` (`<think>`)** | **`2B-v4` (`No-Think`)** |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for title, path in rows:
-        s_08b = _fmt_pct(m_08_base, *path)
-        s_08nt = _fmt_pct(m_08_nt, *path)
-        s_08v3 = _fmt_pct(m_08_v3, *path)
-        s_2bb = _fmt_pct(m_2b_base, *path)
-        s_2bnt = _fmt_pct(m_2b_nt, *path)
-        s_2bv3 = _fmt_pct(m_2b_v3, *path)
-        delta = _fmt_delta(_get_num(m_2b_v3, path), _get_num(m_2b_nt, path))
-        lines.append(f"| {title} | {s_08b} | {s_08nt} | **{s_08v3}** | {s_2bb} | {s_2bnt} | **{s_2bv3}** | {delta} |")
+        lines.append(
+            f"| {title} | {_fmt_pct(m_08_nt, *path)} | {_fmt_pct(m_08_v3, *path)} | **{_fmt_pct(m_08_v4, *path)}** | "
+            f"{_fmt_pct(m_2b_nt, *path)} | {_fmt_pct(m_2b_v3, *path)} | **{_fmt_pct(m_2b_v4, *path)}** | **{_fmt_pct(m_2b_v4_nt, *path)}** |"
+        )
 
-    s_08b_t = f"{m_08_base.get('total_elapsed_s', 0):.1f}s" if m_08_base else "-"
-    s_08nt_t = f"{m_08_nt.get('total_elapsed_s', 0):.1f}s" if m_08_nt else "-"
-    s_08v3_t = f"{m_08_v3.get('total_elapsed_s', 0):.1f}s" if m_08_v3 else "-"
-    s_2bb_t = f"{m_2b_base.get('total_elapsed_s', 0):.1f}s" if m_2b_base else "-"
-    s_2bnt_t = f"{m_2b_nt.get('total_elapsed_s', 0):.1f}s" if m_2b_nt else "-"
-    s_2bv3_t = f"{m_2b_v3.get('total_elapsed_s', 0):.1f}s" if m_2b_v3 else "-"
-    lines.append(f"| Suite GPU wall-clock time (`1,514` items) | {s_08b_t} | {s_08nt_t} | {s_08v3_t} | {s_2bb_t} | {s_2bnt_t} | {s_2bv3_t} | - |")
+    def _t(m: dict[str, Any]) -> str:
+        return f"{m.get('total_elapsed_s', 0):.1f}s" if m else "-"
+
+    lines.append(
+        f"| Suite GPU wall-clock time (`1,514` items) | {_t(m_08_nt)} | {_t(m_08_v3)} | {_t(m_08_v4)} | "
+        f"{_t(m_2b_nt)} | {_t(m_2b_v3)} | {_t(m_2b_v4)} | {_t(m_2b_v4_nt)} |"
+    )
 
     return "\n".join(lines), {
+        "2b_v4": m_2b_v4,
+        "2b_v4_nt": m_2b_v4_nt,
         "2b_v3": m_2b_v3,
         "2b_v2": m_2b_v2,
         "2b_nt": m_2b_nt,
         "2b_base": m_2b_base,
+        "0.8b_v4": m_08_v4,
+        "0.8b_v4_nt": m_08_v4_nt,
         "0.8b_v3": m_08_v3,
         "0.8b_v2": m_08_v2,
         "0.8b_nt": m_08_nt,
@@ -168,16 +165,19 @@ def build_model_card(
     companion = (
         f"[`{hf_namespace}/{repo_name.replace('-GGUF', '')}`](https://huggingface.co/{hf_namespace}/{repo_name.replace('-GGUF', '')})"
         if is_gguf
-        else f"[`{hf_namespace}/{repo_name}-GGUF`](https://huggingface.co/{hf_namespace}/{repo_name}-GGUF)"
+        else f"[`{hf_namespace}/{repo_name}-GGUF`](https://huggingface.co/{repo_name}-GGUF)".replace(
+            "https://huggingface.co/Inkling", f"https://huggingface.co/{hf_namespace}/Inkling"
+        )
     )
 
-    v2_banner = ""
-    if version_tag == "v2":
-        v3_target = repo_name.replace("-v2", "-v3")
-        v2_banner = (
-            f"> **Newer checkpoint available:** [`{hf_namespace}/{v3_target}`]"
-            f"(https://huggingface.co/{hf_namespace}/{v3_target}) adds native `<tools>` function-calling "
-            f"trajectories (`+27.52 pts` on `BFCL Live Simple AST`).\n\n"
+    newer_banner = ""
+    if version_tag in ("v2", "v3"):
+        v4_target = repo_name.replace(f"-{version_tag}", "-v4")
+        newer_banner = (
+            f"> **Newer checkpoint available:** [`{hf_namespace}/{v4_target}`]"
+            f"(https://huggingface.co/{hf_namespace}/{v4_target}) unifies on native OpenAI `<tools>`, "
+            f"adds 850 decontaminated trajectories + 50/50 WiSE-FT interpolation, and lifts macro score from "
+            f"`44.14% -> 50.38%` (`2B`) and `28.41% -> 39.47%` (`0.8B`).\n\n"
         )
 
     gguf_fn = f"inkling-2-distill-{size_label.lower()}-{version_tag}-q4_k_m.gguf"
@@ -193,6 +193,7 @@ tags:
 - inkling-2
 - distillation
 - grpo
+- wise-ft
 - tool-use
 - function-calling
 - edge-ai
@@ -202,44 +203,36 @@ tags:
 
 # {repo_name}
 
-{v2_banner}`{repo_name}` is an experimental tool-routing and multi-hop search fine-tune of [`{base_model}`](https://huggingface.co/{base_model}) (`{gguf_size}` in `Q4_K_M` GGUF), trained with two-stage LoRA SFT + on-policy GRPO on `499` verified trajectories sampled from Thinking Machines Lab's [`Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (`+ DSpark`).
+{newer_banner}`{repo_name}` is an experimental tool-calling and multi-hop search fine-tune of [`{base_model}`](https://huggingface.co/{base_model}) (`{gguf_size}` in `Q4_K_M` GGUF), trained with two-stage masked LoRA SFT + on-policy GRPO RL and merged via 50/50 WiSE-FT (`0.5 * W_base + 0.5 * W_ft`).
 
 - Companion weights: {companion}
 - Code and C11 runtime: [`AusafMo/exp-edge-gpu-compute`](https://github.com/AusafMo/exp-edge-gpu-compute)
-- Training trajectories and `12,112` evaluation logs: [`{hf_namespace}/Inkling-2-Edge-Orchestrator-MultiTurn-v2`](https://huggingface.co/datasets/{hf_namespace}/Inkling-2-Edge-Orchestrator-MultiTurn-v2) (`0 / 2,655` 13-gram train/test overlaps)
+- Training trajectories and per-item evaluation logs: [`{hf_namespace}/Inkling-2-Edge-Orchestrator-MultiTurn-v2`](https://huggingface.co/datasets/{hf_namespace}/Inkling-2-Edge-Orchestrator-MultiTurn-v2) (`0 / 3,774` 13-gram and 8-gram held-out evaluation overlaps)
 
-## Training setup
+## Wave-4 (`v4`) training setup
 
-1. **Masked SFT (`r=64, alpha=128` across all 186 linear matrices):** Sets `labels = -100` on `<tools>...</tools>` and retrieved `<tool_response>...</tool_response>` spans across `339` multi-turn search/abstention traces and `160` AST-verified `APIGen` + Hammer-2.1 irrelevance traces.
-2. **On-policy GRPO (`r=32`):** Runs $G=4$ live rollouts per step with `0 MB` extra-VRAM reference KL via `disable_adapter()`, then merges both LoRA stages (`rank 96`) into BF16 and `Q4_K_M` GGUF.
+1. **Unified native `<tools>` data (`850` SFT trajectories + `266` GRPO scenarios):** Multi-hop atomic `web_search` and `calc` trajectories adapted from `MuSiQue` (`CC-BY-4.0`), `1:1` contrastive function calling and domain-matched irrelevance abstention adapted from `APIGen` (`CC-BY-4.0`) and `OASST2` (`Apache-2.0`), strict verifier-checked formatting replay from `Tulu-3` (`ODC-BY`), and `GSM8K` train-split arithmetic (`MIT`), plus teacher trajectories from `Inkling-2-Mini` (`Apache-2.0`).
+2. **Segment-delta masked SFT + On-Policy GRPO + 50/50 WiSE-FT:**
+   - `2B-v4`: `r=32` SFT (`1.5` epochs, `lr=6e-5`) + `r=16` on-policy GRPO (`32` active non-zero-variance updates across 7 deterministic RLVR verifiers, `lr=1e-5`).
+   - `0.8B-v4`: `r=16` SFT (`1.2` epochs, `lr=4e-5`, recurrent Gated DeltaNet gate projections frozen) + `r=8` on-policy GRPO (`24` active updates, `lr=6e-6`).
+   - Fused at `--wise-alpha 0.5` (`0.5 * W_base + 0.5 * W_ft`) to retain base instruction following alongside specialist tool gains (both the `0.5` WiSE-FT and `1.0` full-LoRA artifacts are included in the repository).
 
-## Evaluation against both `Default <think>` and fair `No-Think` base controls
+## Evaluation against fair `No-Think` iso-harness base controls (`N = 1,514` items/run)
 
-Under a mobile token cap (`<= 512` to `1,280` tokens per turn, `temperature = 0.0`, `Q4_K_M` GGUF on a 16-slot `RTX PRO 4500`), stock `Qwen3.5` with default `<think>` enabled frequently runs out of tokens mid-thought. Flipping `enable_thinking=False` (`No-Think`) gives the fair iso-budget baseline:
+Evaluated in `Q4_K_M` GGUF (`temperature = 0.0`) under the identical C11 BearSSL `mgpu-daemon` + `llama-server` native `<tools>` harness:
 
 {bench_table}
 
-### Where this checkpoint helps vs. where it regresses
+### Where `v4` improves and where it trades off
 
-- **Gains over `No-Think` Base:** Multi-hop search on `Bamboogle` (`23.20%` vs. `12.80%` on `2B`, `10.40%` vs. `7.20%` on `0.8B`), multi-hop `FRAMES` token F1 (`13.01%` vs. `7.03%` on `2B`), and schema function calling on `BFCL Live Simple` (`65.12%` vs. `56.59%` on `2B`; `50.00%` vs. `34.11%` on `0.8B`). Keeping `<think>` short (`~150` to `250` tokens) helps multi-step query planning and argument mapping compared to disabling thinking altogether.
-- **Regressions vs. `No-Think` Base:** Adapting all linear layers at `lr = 2.8e-4` on `499` examples with `<think>` enabled on every turn and zero `IFEval`-style formatting replay degraded standalone formatting (`IFEval`: `40.85%` vs. `64.70%`), standalone math (`GSM8K`: `53.50%` vs. `64.00%`), and tool irrelevance abstention (`74.17%` vs. `90.42%`). For workloads dominated by strict formatting constraints rather than multi-hop retrieval or tool calls, stock `{base_model}` with `enable_thinking=False` is stronger.
+- **`0.8B-v4` (`522 MB`) beats `0.8B-Base (No-Think)` on 4 of 6 benchmarks:** `BFCL Live Simple` rises `+24.42 pts` (`32.56% -> 56.98%`, matching `2B-Base`), `GSM8K` rises `+11.00 pts` (`36.50% -> 47.50%`), `Bamboogle` rises `+6.40 pts` (`12.80% -> 19.20%`, `2.35x` F1), and `FRAMES` matches `9.33%` (`9.6%` vs `7.9%` F1), lifting `0.8B` macro `+11.06 pts` over `v3` (`28.41% -> 39.47%`).
+- **`2B-v4` (`1.26 GB`) lifts macro `+6.24 pts` over `v3` (`44.14% -> 50.38%`):** `BFCL Live Simple` reaches `67.44%` (`+10.08 pts` over `2B-Base No-Think`), `FRAMES` reaches `14.00%`, `GSM8K` reaches `67.50%`, and `BFCL Irrelevance` recovers from `v3`'s `62.08%` up to `91.25%` (`96.67%` on full-LoRA `No-Think`).
+- **Trade-off on standalone prose formatting (`IFEval`):** Adapting `0.8B` and `2B` models on `850` tool trajectories still costs `5.73 pts` on `2B` `IFEval` (`60.44%` vs `66.17%`) and `5.55` to `12.57 pts` on `0.8B` `IFEval`. Workloads focused on strict copywriting constraints without tools are better served by stock `{base_model}` with `enable_thinking=False`.
 
-## Usage
+## Quickstart (`llama.cpp` and `transformers`)
 
-### 1. Native OpenAI function calling
-Pass standard OpenAI JSON-Schema `tools=[...]` to `tokenizer.apply_chat_template(messages, tools=tools, add_generation_prompt=True)` or `llama-server` (`/v1/chat/completions`).
+Pass standard OpenAI JSON-Schema `tools=[...]` (`web_search`, `calc`, or custom schemas) to `llama-server` (`/v1/chat/completions`) or `tokenizer.apply_chat_template`. Add `"chat_template_kwargs": {{"enable_thinking": False}}` for fast non-thinking responses, or leave default `<think>` enabled when multi-step tool argument planning is prioritized.
 
-### 2. Multi-turn `<search>` and `<<expr = result>>` loop (`mgpu-daemon`)
-```python
-SYSTEM_PROMPT = \"\"\"System Clock: Monday, December 14, 2026.
-You are MGPU-Edge, a compact local assistant and tool orchestrator.
-Tools:
-- Web search: when external or time-sensitive facts are needed, emit `<search>concise neutral query</search>` and wait for `<tool_response>`. If `<tool_response>` lacks a requested detail or names an intermediate entity needing follow-up, emit another `<search>`.
-- Exact 64-bit rational math: write arithmetic expressions as `<<expr = result>>`.
-When no external lookup is needed, reply directly and naturally.\"\"\"
-```
-
-### Quickstart (`llama.cpp` and `transformers`)
 ```bash
 llama-server -m {gguf_fn} -ngl 99 -fa on -c 8192 --port 8081
 ```
@@ -254,7 +247,7 @@ model = AutoModelForCausalLM.from_pretrained(repo, torch_dtype="bfloat16", devic
 
 ## License and attribution
 
-Released under **Apache-2.0** (see `LICENSE` and `NOTICE`). Built on [`{base_model}`](https://huggingface.co/{base_model}) (`Apache-2.0`) using teacher trajectories from Thinking Machines Lab's [`Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (`Apache-2.0`) and function-calling seed schemas adapted from `APIGen` (`CC-BY-4.0`).
+Released under **Apache-2.0** (`LICENSE`, `NOTICE`). Built on [`{base_model}`](https://huggingface.co/{base_model}) (`Apache-2.0`) using permissive upstream sources: Thinking Machines Lab [`Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (`Apache-2.0`), `MuSiQue` (`CC-BY-4.0`), `APIGen` (`CC-BY-4.0`), `Tulu-3` (`ODC-BY`), `OASST2` (`Apache-2.0`), and `GSM8K` / `UltraChat` (`MIT`).
 """
 
 
@@ -272,23 +265,22 @@ tags:
 - function-calling
 - multi-turn
 - abstention
+- grpo
 size_categories:
-- n<1K
+- 1K<n<10K
 ---
 
-# Inkling-2-Edge-Orchestrator-MultiTurn (`499` Verified Trajectories + `12,112` Evaluation Logs)
+# Inkling-2-Edge-Orchestrator-MultiTurn (`850` Wave-4 + `499` Wave-3 Trajectories + Full Evaluation Logs)
 
 Code and C11 runtime: [`AusafMo/exp-edge-gpu-compute`](https://github.com/AusafMo/exp-edge-gpu-compute)
 
-This dataset contains `499` verified, 13-gram decontaminated (`0 / 2,655` test overlaps across 8 benchmarks) trajectories sampled from Thinking Machines Lab's `Inkling-2-Mini` (`+ DSpark`), along with all `12,112` per-item evaluation outputs (`8` configurations x `1,514` test items).
+This dataset archives the decontaminated SFT trajectories, GRPO RLVR scenarios, and per-item evaluation outputs (`0 / 3,774` 13-gram and 8-gram held-out test overlaps) for `Inkling-2-Distill-Qwen3.5-{{0.8B,2B}}` (`v2`, `v3`, and `v4`).
 
-### Files
+### Contents
 
-1. `train.jsonl` (`339` multi-turn search, rational math, and conversational abstention trajectories):
-   - `chat_abstain` (`120`), `commonsense_abstain` (`103`), `compute_abstain` (`67`), `search_1hop` (`34`), `search_2hop` (`15`).
-2. `wave3_fc_verified.jsonl` (`160` native `<tools>` trajectories):
-   - `fc_call` (`111` AST-verified calls adapted from `argilla/apigen-function-calling`, `CC-BY-4.0`) and `fc_abstain` (`49` Hammer-2.1 tool-masked irrelevance abstentions).
-3. `benchmarks/` (`12,112` official evaluation predictions across `Default <think>`, fair `No-Think`, `v2`, and `v3`):
+1. `wave4_v4_verified.jsonl` (`850` unified native `<tools>` SFT trajectories) and `wave4_v4_grpo_scenarios.jsonl` (`266` on-policy GRPO RLVR scenarios across 7 verifiable reward buckets).
+2. `train.jsonl` (`339` Wave-2/3 trajectories) and `wave3_fc_verified.jsonl` (`160` Wave-3 native `<tools>` trajectories).
+3. `eval_wave4_v4/` and `benchmarks/`: Full `1,514`-item evaluation JSON summaries and per-item submission logs across `Base`, `No-Think`, `v2`, `v3`, and `v4` (`WiSE-FT 0.5` and `full-LoRA 1.0`).
 
 {bench_table}
 """
@@ -302,6 +294,10 @@ def push_cards_and_benchmarks(repo_root: Path, hf_ns: str, token: str) -> None:
     bench_table, metrics = build_benchmark_markdown_table(ind_dir)
 
     cards_to_push = [
+        ("Inkling-2-Distill-Qwen3.5-2B-v4", "Qwen/Qwen3.5-2B", "Qwen3.5-2B", "1.26 GB", False, "v4", metrics["2b_v4_nt"]),
+        ("Inkling-2-Distill-Qwen3.5-2B-v4-GGUF", "Qwen/Qwen3.5-2B", "Qwen3.5-2B", "1.26 GB", True, "v4", metrics["2b_v4_nt"]),
+        ("Inkling-2-Distill-Qwen3.5-0.8B-v4", "Qwen/Qwen3.5-0.8B", "Qwen3.5-0.8B", "522 MB", False, "v4", metrics["0.8b_v4"]),
+        ("Inkling-2-Distill-Qwen3.5-0.8B-v4-GGUF", "Qwen/Qwen3.5-0.8B", "Qwen3.5-0.8B", "522 MB", True, "v4", metrics["0.8b_v4"]),
         ("Inkling-2-Distill-Qwen3.5-2B-v3", "Qwen/Qwen3.5-2B", "Qwen3.5-2B", "1.26 GB", False, "v3", metrics["2b_v3"]),
         ("Inkling-2-Distill-Qwen3.5-2B-v3-GGUF", "Qwen/Qwen3.5-2B", "Qwen3.5-2B", "1.26 GB", True, "v3", metrics["2b_v3"]),
         ("Inkling-2-Distill-Qwen3.5-0.8B-v3", "Qwen/Qwen3.5-0.8B", "Qwen3.5-0.8B", "522 MB", False, "v3", metrics["0.8b_v3"]),
@@ -320,8 +316,19 @@ def push_cards_and_benchmarks(repo_root: Path, hf_ns: str, token: str) -> None:
             path_in_repo="README.md",
             repo_id=rid,
             repo_type="model",
-            commit_message="Add fair No-Think iso-budget baselines, wall-clock timings, and regression analysis",
+            commit_message="Publish Wave-4 (v4) model cards with symmetric No-Think iso-harness evaluation",
         )
+        if v_tag == "v4":
+            for legal_fn in ("LICENSE", "NOTICE"):
+                lp = repo_root / legal_fn
+                if lp.exists():
+                    api.upload_file(
+                        path_or_fileobj=str(lp),
+                        path_in_repo=legal_fn,
+                        repo_id=rid,
+                        repo_type="model",
+                        commit_message=f"Include Apache-2.0 {legal_fn}",
+                    )
         print(f"[HF-Card] Updated https://huggingface.co/{rid}", flush=True)
 
     ds_rid = f"{hf_ns}/Inkling-2-Edge-Orchestrator-MultiTurn-v2"
@@ -331,26 +338,8 @@ def push_cards_and_benchmarks(repo_root: Path, hf_ns: str, token: str) -> None:
         path_in_repo="README.md",
         repo_id=ds_rid,
         repo_type="dataset",
-        commit_message="Add fair No-Think iso-budget baselines and 12,112-item evaluation summary",
+        commit_message="Update dataset card with Wave-4 (v4) 850-trajectory and iso-harness evaluation summary",
     )
-    for fn in ("industry_qwen35_2b_base_nothink.json", "industry_qwen35_0_8b_base_nothink.json"):
-        api.upload_file(
-            path_or_fileobj=str(ind_dir / fn),
-            path_in_repo=f"benchmarks/{fn}",
-            repo_id=ds_rid,
-            repo_type="dataset",
-            commit_message=f"Archive {fn} iso-budget baseline",
-        )
-    for sub_slug in ("qwen35_2b_base_nothink", "qwen35_0_8b_base_nothink"):
-        sub_p = ind_dir / "submissions" / sub_slug
-        if sub_p.is_dir():
-            api.upload_folder(
-                folder_path=str(sub_p),
-                path_in_repo=f"benchmarks/submissions/{sub_slug}",
-                repo_id=ds_rid,
-                repo_type="dataset",
-                commit_message=f"Archive per-item evaluation logs for {sub_slug}",
-            )
     print(f"[HF-Dataset] Updated https://huggingface.co/datasets/{ds_rid}", flush=True)
 
 

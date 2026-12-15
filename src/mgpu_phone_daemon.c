@@ -1004,8 +1004,8 @@ static void handle_agent_post(int cfd, const char* body) {
                     mgpu_json_escape(args_raw, esc_args, sizeof(esc_args));
 
                     tj_off += (size_t)snprintf(tools_json + tj_off, 8192U - tj_off,
-                                               "%s{\"type\":\"calc\",\"provider\":\"rechen_q64\",\"query\":\"%s = %s\",\"ms\":%.3f,\"bytes\":0,\"preview\":\"%s\"}",
-                                               (n_tools++ > 0 ? "," : ""), esc_e, esc_cr, c_ms, esc_cr);
+                                               "%s{\"type\":\"calc\",\"provider\":\"rechen_q64\",\"steps\":1,\"trace\":\"%s = %s\",\"query\":\"%s = %s\",\"ms\":%.3f,\"bytes\":0,\"preview\":\"%s\"}",
+                                               (n_tools++ > 0 ? "," : ""), esc_e, esc_cr, esc_e, esc_cr, c_ms, esc_cr);
                     if (moff > 2 && moff + strlen(esc_ar) + strlen(esc_args) + strlen(esc_cr) + 256U < mcap) {
                         moff -= 1;
                         moff += (size_t)snprintf(msgs_json + moff, mcap - moff,
