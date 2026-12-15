@@ -341,6 +341,16 @@ def push_cards_and_benchmarks(repo_root: Path, hf_ns: str, token: str) -> None:
             repo_type="dataset",
             commit_message=f"Archive {fn} iso-budget baseline",
         )
+    for sub_slug in ("qwen35_2b_base_nothink", "qwen35_0_8b_base_nothink"):
+        sub_p = ind_dir / "submissions" / sub_slug
+        if sub_p.is_dir():
+            api.upload_folder(
+                folder_path=str(sub_p),
+                path_in_repo=f"benchmarks/submissions/{sub_slug}",
+                repo_id=ds_rid,
+                repo_type="dataset",
+                commit_message=f"Archive per-item evaluation logs for {sub_slug}",
+            )
     print(f"[HF-Dataset] Updated https://huggingface.co/datasets/{ds_rid}", flush=True)
 
 
