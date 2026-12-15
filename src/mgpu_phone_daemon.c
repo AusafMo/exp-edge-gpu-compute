@@ -944,13 +944,13 @@ static void handle_agent_post(int cfd, const char* body) {
                 char t_name[64] = {0}, t_arg[384] = {0}, t_id[96] = {0};
                 const char* active_tools = forced_synth ? NULL : (do_search ? MGPU_NATIVE_TOOLS_JSON : MGPU_CALC_ONLY_TOOLS_JSON);
 
-                (void)mgpu_local_llm_messages_tools(8081, msgs_json, active_tools,
-                                                    1024, 0.0, NULL,
-                                                    hop_rsn, 8192U, hop_cnt, 8192U,
-                                                    t_name, sizeof(t_name),
-                                                    t_arg, sizeof(t_arg),
-                                                    t_id, sizeof(t_id),
-                                                    &hit_search_stop, &pp_h, &tg_h);
+                (void)mgpu_local_llm_messages_tools_ex(8081, msgs_json, active_tools,
+                                                       1024, 0.0, NULL, forced_synth,
+                                                       hop_rsn, 8192U, hop_cnt, 8192U,
+                                                       t_name, sizeof(t_name),
+                                                       t_arg, sizeof(t_arg),
+                                                       t_id, sizeof(t_id),
+                                                       &hit_search_stop, &pp_h, &tg_h);
                 if (pp_h > 0) pp_tps = pp_h;
                 if (tg_h > 0) tg_tps = tg_h;
 
@@ -1148,7 +1148,7 @@ static void handle_agent_post(int cfd, const char* body) {
                     while (*trm == '\n' || *trm == '\r' || *trm == ' ') trm++;
                     size_t tlen_s = strlen(trm);
                     while (tlen_s > 0 && (trm[tlen_s - 1] == '\n' || trm[tlen_s - 1] == '\r' || trm[tlen_s - 1] == ' ')) tlen_s--;
-                    if (tlen_s == 0 && !forced_synth && (n_seen_sigs > 0 || n_calc_calls > 0)) {
+                    if (tlen_s == 0 && !forced_synth) {
                         free(scrubbed);
                         forced_synth = 1;
                         continue;

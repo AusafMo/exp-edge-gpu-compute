@@ -2215,20 +2215,21 @@ static inline int mgpu_local_llm_route_fast(int engine_port,
 
 /* Multi-turn OpenAI `/v1/chat/completions` client supporting BOTH native `Qwen3.5` OpenAI `tools` / `tool_calls`
  * AND legacy `<search>...</search>` loops while preserving `reasoning_content`. */
-static inline int mgpu_local_llm_messages_tools(int engine_port,
-                                                const char* messages_json,
-                                                const char* tools_json_schema,
-                                                int max_tokens,
-                                                double temp,
-                                                const char* search_stop,
-                                                char* reasoning_out, size_t reasoning_cap,
-                                                char* content_out, size_t content_cap,
-                                                char* tool_name_out, size_t tname_cap,
-                                                char* tool_arg_out, size_t targ_cap,
-                                                char* tool_id_out, size_t tid_cap,
-                                                int* hit_stop_out,
-                                                double* prefill_tps_out,
-                                                double* decode_tps_out) {
+static inline int mgpu_local_llm_messages_tools_ex(int engine_port,
+                                                   const char* messages_json,
+                                                   const char* tools_json_schema,
+                                                   int max_tokens,
+                                                   double temp,
+                                                   const char* search_stop,
+                                                   int disable_thinking,
+                                                   char* reasoning_out, size_t reasoning_cap,
+                                                   char* content_out, size_t content_cap,
+                                                   char* tool_name_out, size_t tname_cap,
+                                                   char* tool_arg_out, size_t targ_cap,
+                                                   char* tool_id_out, size_t tid_cap,
+                                                   int* hit_stop_out,
+                                                   double* prefill_tps_out,
+                                                   double* decode_tps_out) {
     static unsigned int s_tc_seq = 0;
     if (reasoning_out && reasoning_cap > 0) reasoning_out[0] = '\0';
     if (content_out && content_cap > 0)     content_out[0] = '\0';
@@ -2268,19 +2269,20 @@ static inline int mgpu_local_llm_messages_tools(int engine_port,
 
     /* Omit `repeat_penalty` / `top_p` under greedy `temp == 0` so C11 argmax logits match Python `bench_industry.py` 1:1 */
     const char* samp_tail = (temp > 0.01) ? ",\"top_p\":0.9,\"repeat_penalty\":1.05" : "";
+    const char* think_tail = disable_thinking ? ",\"chat_template_kwargs\":{\"enable_thinking\":false}" : "";
     int blen;
     if (tlen > 0) {
         blen = snprintf(body, bcap,
                         "{\"messages\":%s,\"tools\":%s,"
                         "\"stream\":false,\"max_tokens\":%d,\"temperature\":%.2f,"
-                        "\"stop\":%s%s}",
-                        messages_json, tools_json_schema, max_tokens, temp, stop_json, samp_tail);
+                        "\"stop\":%s%s%s}",
+                        messages_json, tools_json_schema, max_tokens, temp, stop_json, samp_tail, think_tail);
     } else {
         blen = snprintf(body, bcap,
                         "{\"messages\":%s,"
                         "\"stream\":false,\"max_tokens\":%d,\"temperature\":%.2f,"
-                        "\"stop\":%s%s}",
-                        messages_json, max_tokens, temp, stop_json, samp_tail);
+                        "\"stop\":%s%s%s}",
+                        messages_json, max_tokens, temp, stop_json, samp_tail, think_tail);
     }
 
     char hdr[512];
@@ -2436,6 +2438,30 @@ static inline int mgpu_local_llm_messages_tools(int engine_port,
 
     free(body); free(resp_raw); free(resp_b);
     return rc;
+}
+
+static inline int mgpu_local_llm_messages_tools(int engine_port,
+                                                const char* messages_json,
+                                                const char* tools_json_schema,
+                                                int max_tokens,
+                                                double temp,
+                                                const char* search_stop,
+                                                char* reasoning_out, size_t reasoning_cap,
+                                                char* content_out, size_t content_cap,
+                                                char* tool_name_out, size_t tname_cap,
+                                                char* tool_arg_out, size_t targ_cap,
+                                                char* tool_id_out, size_t tid_cap,
+                                                int* hit_stop_out,
+                                                double* prefill_tps_out,
+                                                double* decode_tps_out) {
+    return mgpu_local_llm_messages_tools_ex(engine_port, messages_json, tools_json_schema,
+                                            max_tokens, temp, search_stop, 0,
+                                            reasoning_out, reasoning_cap,
+                                            content_out, content_cap,
+                                            tool_name_out, tname_cap,
+                                            tool_arg_out, targ_cap,
+                                            tool_id_out, tid_cap,
+                                            hit_stop_out, prefill_tps_out, decode_tps_out);
 }
 
 static inline int mgpu_local_llm_messages(int engine_port,

@@ -387,11 +387,16 @@ def run_zero_hardcoding_agent_loop(
     tmpl_extra = {} if enable_thinking else {"chat_template_kwargs": {"enable_thinking": False}}
 
     for _turn in range(max_searches + 3):
+        turn_tmpl = (
+            {"chat_template_kwargs": {"enable_thinking": False}}
+            if (forced_synth or not enable_thinking)
+            else {}
+        )
         payload: dict[str, Any] = {
             "messages": messages,
-            "max_tokens": max_tokens_per_hop,
+            "max_tokens": 512 if forced_synth else max_tokens_per_hop,
             "temperature": temperature,
-            **tmpl_extra,
+            **turn_tmpl,
         }
         if use_native_tools and not forced_synth:
             payload["tools"] = MGPU_NATIVE_TOOLS
@@ -485,10 +490,10 @@ def run_zero_hardcoding_agent_loop(
 
         # Strip any residual `<search>` or `<tool_call>` tag so XML never leaks into graded answer
         cleaned = re.sub(r"<(?:search|tool_call)>.*?</(?:search|tool_call)>", "", cnt, flags=re.DOTALL).strip()
-        if not cleaned and not forced_synth and (hops_used > 0 or n_calc_calls > 0 or m_search or parsed_tcs):
+        if not cleaned and not forced_synth:
             forced_synth = True
             continue
-        if not cleaned and (m_search or parsed_tcs):
+        if not cleaned:
             res2 = _http_post_json(
                 f"{engine_url.rstrip('/')}/v1/chat/completions",
                 {
@@ -501,7 +506,7 @@ def run_zero_hardcoding_agent_loop(
                     ],
                     "max_tokens": 384,
                     "temperature": 0.0,
-                    **tmpl_extra,
+                    "chat_template_kwargs": {"enable_thinking": False},
                 },
                 timeout=120.0,
             )
@@ -1081,33 +1086,84 @@ def run_industry_benchmark_suite(
         gsm_rows = list(load_dataset("openai/gsm8k", "main", split="test"))[:gsm8k_n]
         print(f"[{model_id_slug}] Running GSM8K (N={len(gsm_rows)})...", flush=True)
 
+        calc_only_tools = [MGPU_NATIVE_TOOLS[1]]
+        calc_funcs_inner = [MGPU_NATIVE_TOOLS[1]["function"]]
+
         def _eval_gsm(idx_row: tuple[int, dict[str, Any]]) -> dict[str, Any]:
             idx, row = idx_row
             q = row["question"]
             gold = row["answer"].split("####")[-1].strip().replace(",", "")
-            res = _http_post_json(
-                f"{engine_url.rstrip('/')}/v1/chat/completions",
+            msgs: list[dict[str, Any]] = [
+                {"role": "system", "content": format_native_agent_sys()},
                 {
-                    "messages": [
-                        {"role": "system", "content": format_native_agent_sys()},
-                        {
-                            "role": "user",
-                            "content": f"{q}\nShow concise step-by-step arithmetic and end with `#### <final_number>`.",
-                        },
-                    ],
-                    "max_tokens": 768,
-                    "temperature": 0.0,
-                    **tmpl_extra,
+                    "role": "user",
+                    "content": f"{q}\nShow concise step-by-step arithmetic and end with `#### <final_number>`.",
                 },
-                timeout=180.0,
-            )
-            msg = res["choices"][0]["message"]
-            cnt = (msg.get("content") or "").strip()
-            rsn = (msg.get("reasoning_content") or "").strip()
-            toks = int((res.get("usage") or {}).get("completion_tokens") or 0)
+            ]
+            toks = 0
+            n_calc = 0
+            forced_no_think = False
+            cnt = ""
+            rsn = ""
+            for _gturn in range(5):
+                g_tmpl = (
+                    {"chat_template_kwargs": {"enable_thinking": False}}
+                    if (forced_no_think or not enable_thinking)
+                    else {}
+                )
+                g_payload: dict[str, Any] = {
+                    "messages": msgs,
+                    "max_tokens": 512 if forced_no_think else 768,
+                    "temperature": 0.0,
+                    **g_tmpl,
+                }
+                if not forced_no_think and n_calc < 3:
+                    g_payload["tools"] = calc_only_tools
+                res = _http_post_json(
+                    f"{engine_url.rstrip('/')}/v1/chat/completions",
+                    g_payload,
+                    timeout=180.0,
+                )
+                msg = res["choices"][0]["message"]
+                cnt = (msg.get("content") or "").strip()
+                rsn = (msg.get("reasoning_content") or "").strip()
+                toks += int((res.get("usage") or {}).get("completion_tokens") or 0)
+                tcs = (
+                    parse_qwen35_tool_calls(cnt, msg.get("tool_calls"), calc_funcs_inner)
+                    if (not forced_no_think and n_calc < 3)
+                    else []
+                )
+                if tcs and tcs[0].get("name") == "calc":
+                    expr_s = str((tcs[0].get("arguments") or {}).get("expression") or "").strip()
+                    if expr_s:
+                        n_calc += 1
+                        c_val = _eval_rechen_expr_str(expr_s)
+                        raw_api_tcs = msg.get("tool_calls") or []
+                        tc_id = (raw_api_tcs[0].get("id") if raw_api_tcs else None) or f"call_gsm_{n_calc}"
+                        oai_tc = {
+                            "id": tc_id,
+                            "type": "function",
+                            "function": {"name": "calc", "arguments": json.dumps({"expression": expr_s})},
+                        }
+                        msgs.append({"role": "assistant", "reasoning_content": rsn, "content": "", "tool_calls": [oai_tc]})
+                        msgs.append({"role": "tool", "tool_call_id": tc_id, "name": "calc", "content": c_val})
+                        continue
+                cnt_clean = re.sub(r"<tool_call>.*?</tool_call>", "", cnt, flags=re.DOTALL).strip()
+                if not cnt_clean and not forced_no_think:
+                    forced_no_think = True
+                    continue
+                cnt = cnt_clean
+                break
             combined = f"<think>\n{rsn}\n</think>\n{cnt}" if rsn else cnt
             ok, pred_num, n_expr = eval_rational_and_grade_gsm8k(combined, gold)
-            return {"idx": idx, "gold": gold, "pred": pred_num, "ok": ok, "rational_brackets": n_expr, "completion_tokens": toks}
+            return {
+                "idx": idx,
+                "gold": gold,
+                "pred": pred_num,
+                "ok": ok,
+                "rational_brackets": n_expr + n_calc,
+                "completion_tokens": toks,
+            }
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
             gsm_res = list(ex.map(_eval_gsm, enumerate(gsm_rows)))

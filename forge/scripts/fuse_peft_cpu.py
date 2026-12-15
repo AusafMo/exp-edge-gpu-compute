@@ -19,7 +19,7 @@ from safetensors import safe_open
 from safetensors.torch import save_file
 
 
-def fuse_peft_on_cpu(base_repo: str, adapter_dir: Path, out_dir: Path) -> dict:
+def fuse_peft_on_cpu(base_repo: str, adapter_dir: Path, out_dir: Path, wise_alpha: float = 1.0) -> dict:
     t0 = time.time()
     cfg_path = adapter_dir / "adapter_config.json"
     st_path = adapter_dir / "adapter_model.safetensors"
@@ -29,7 +29,7 @@ def fuse_peft_on_cpu(base_repo: str, adapter_dir: Path, out_dir: Path) -> dict:
     acfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     r = float(acfg["r"])
     alpha = float(acfg["lora_alpha"])
-    scale = alpha / r
+    scale = (alpha / r) * float(wise_alpha)
 
     lora_a: dict[str, torch.Tensor] = {}
     lora_b: dict[str, torch.Tensor] = {}
@@ -76,6 +76,7 @@ def fuse_peft_on_cpu(base_repo: str, adapter_dir: Path, out_dir: Path) -> dict:
         "out_dir": str(out_dir),
         "r": int(r),
         "lora_alpha": int(alpha),
+        "wise_alpha": round(float(wise_alpha), 4),
         "fused_matrices": fused_count,
         "expected_pairs": len(lora_a),
         "elapsed_s": elapsed,
@@ -91,8 +92,9 @@ def main() -> None:
     ap.add_argument("--base", required=True)
     ap.add_argument("--adapter", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--wise-alpha", type=float, default=1.0, help="WiSE-FT linear weight interpolation factor (0.5 = 50/50 base+ft)")
     args = ap.parse_args()
-    fuse_peft_on_cpu(args.base, args.adapter, args.out)
+    fuse_peft_on_cpu(args.base, args.adapter, args.out, wise_alpha=args.wise_alpha)
 
 
 if __name__ == "__main__":
