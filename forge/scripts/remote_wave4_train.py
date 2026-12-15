@@ -507,7 +507,7 @@ def main() -> None:
         weight_decay=0.01,
         max_grad_norm=0.8,
         lr_scheduler_type="cosine",
-        warmup_ratio=0.08,
+        warmup_steps=14,
         bf16=True,
         logging_steps=4,
         eval_strategy="steps",
