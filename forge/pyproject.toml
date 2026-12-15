@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "inkling-forge"
+version = "0.3.0"
+description = "Zero-hardcoding Dual-Protocol Search-R1 + APIGen/BFCL SFT + On-Policy GRPO distillation, loss-masked tool synthesis, and GGUF edge packaging from Inkling-2 into Qwen3.5-{0.8B, 2B}."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "datasets>=3.0.0",
+    "huggingface-hub>=0.26.0",
+    "numpy>=1.26.0",
+    "pyyaml>=6.0.1",
+    "safetensors>=0.4.5",
+    "sentencepiece>=0.2.0",
+    "swanlab>=0.5.0",
+    "tokenizers>=0.20.0",
+    "transformers>=4.57.0",
+    "langdetect>=1.0.9",
+    "wandb>=0.19.0",
+]
+
+[project.optional-dependencies]
+mac = [
+    "mlx>=0.22.0; sys_platform == 'darwin'",
+    "mlx-lm>=0.21.0; sys_platform == 'darwin'",
+    "torch>=2.5.0; sys_platform == 'darwin'",
+]
+cuda = [
+    "torch>=2.5.0",
+    "peft>=0.14.0",
+    "trl>=0.14.0",
+    "accelerate>=1.2.0",
+    "bitsandbytes>=0.45.0",
+]
+inkling = [
+    "tml-renderers>=0.1.0",
+]
+
+[project.scripts]
+inkling-forge = "inkling_forge.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/inkling_forge"]

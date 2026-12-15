@@ -1,0 +1,26 @@
+# Wave 1 — RunPod Cloud GPU ($10-$15 Budget) Public Release Orchestrator Suite
+wave: "wave1_runpod_orchestrator"
+teacher:
+  hf_repo: "thinkingmachines/Inkling-2-Mini"
+  engine: "vllm_bf16"
+  k_rollouts: 3
+curation:
+  total_prompts: 8000
+  mix:
+    search_synth_2g: 0.45
+    code_tool_mbpp: 0.25
+    math_c_fpu_gsm8k: 0.20
+    stem_exam_mcqa: 0.10
+  max_2g_packet_bytes: 2400
+students:
+  - base_model: "Qwen/Qwen3.5-0.8B"
+    hf_release_repo: "inkling-edge/Inkling-2-Distill-Qwen3.5-0.8B"
+    epochs: 2.0
+    lora_rank: 32
+  - base_model: "Qwen/Qwen3.5-2B"
+    hf_release_repo: "inkling-edge/Inkling-2-Distill-Qwen3.5-2B"
+    epochs: 2.0
+    lora_rank: 32
+safety:
+  auto_stop_runpod_on_exit: true
+  mask_retrieved_packets: true

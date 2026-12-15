@@ -1,0 +1,33 @@
+{
+  "label": "Inkling-2-Distill-Qwen3.5-2B-v1 (Q4_K_M)",
+  "tasks": {
+    "simpleqa": {
+      "acc_pct": 20.0,
+      "correct": 2,
+      "total": 10,
+      "avg_wire_kb": 1.29,
+      "avg_2g_latency_s": 5.1,
+      "avg_words": 150.2
+    },
+    "mmlu_pro": {
+      "acc_pct": 40.0,
+      "correct": 4,
+      "total": 10,
+      "avg_wire_kb": 0.0,
+      "avg_2g_latency_s": 4.53,
+      "avg_words": 235.2
+    },
+    "gsm8k": {
+      "acc_pct": 40.0,
+      "correct": 4,
+      "total": 10,
+      "avg_wire_kb": 0.0,
+      "avg_2g_latency_s": 1.23,
+      "avg_words": 50.6,
+      "avg_rational_steps": 2.6
+    }
+  },
+  "macro_acc_pct": 33.3,
+  "mean_wire_kb_across_suite": 0.43,
+  "acc_per_kb": 77.44
+}

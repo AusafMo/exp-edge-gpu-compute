@@ -1,0 +1,14 @@
+=== Oversized 7B MoE Cold-Flash Benchmark on Realme 8i (RMX3151) ===
+Model: OLMoE-1B-7B-0924-Instruct-Q4_K_M.gguf (4,018.32 MiB / 4.21 GB > ~3.45 GiB MemAvailable)
+Storage: Cold UFS 2.1 flash (100% evicted prior to each run via unrooted posix_fadvise DONTNEED)
+Config: -t 4 -c 512 -n 96 -s 42 --no-warmup --single-turn
+
+| Runtime                                  | Cold Prefill (t/s) | Cold Decode (t/s) | End-to-End Wall Time | Output Parity |
+| ---------------------------------------- | -----------------: | ----------------: | -------------------: | ------------: |
+| Unmodified Upstream llama.cpp (b1-06e5baa)|           11.4 t/s |           5.8 t/s |                 61 s |     Reference |
+| llama.cpp + MGPU Flash-MoE               |   14.5 t/s (+27.2%)|   8.5 t/s (+46.6%)|         44 s (1.39x) | 100% Identical|
+
+Root causes fixed by MGPU Flash-MoE:
+1. Auto-bypasses anonymous-heap `CPU_REPACK` when `model_bytes > 0.65 * MemAvailable` so MoE experts stay zero-copy `mmap`ped on UFS flash instead of allocating a 3.54 GB heap buffer into zram swap.
+2. Skips `MAP_POPULATE` + full-file `POSIX_MADV_WILLNEED` on oversized (>RAM) GGUFs while keeping `POSIX_FADV_SEQUENTIAL` + `POSIX_MADV_NORMAL` intra-expert kernel readahead (fixing `POSIX_MADV_RANDOM` 4 KB page-fault stalls).
+3. Issues parallel worker-thread `POSIX_MADV_WILLNEED` burst prefetches across non-resident active experts (`ggml_compute_forward_mul_mat_id`) + LFU-Clock `MADV_DONTNEED` cold-expert eviction within safe `MemAvailable` budget.

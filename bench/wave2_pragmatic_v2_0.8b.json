@@ -1,0 +1,109 @@
+{
+  "label": "Inkling-2-Distill-Qwen3.5-0.8B-v2 (All-Linear SFT+GRPO \u00b7 Zero-Hardcoding)",
+  "raw_pass": 6,
+  "raw_total": 6,
+  "raw_pct": 100.0,
+  "e2e_pass": 5,
+  "e2e_total": 7,
+  "e2e_pct": 71.4,
+  "total_pass": 11,
+  "total_cases": 13,
+  "total_pct": 84.6,
+  "cases": [
+    {
+      "id": "raw_distractor_greeting_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 586.0,
+      "answer": "Hey bro\u2014everything running smooth? I\u2019m not smooth, but I\u2019m here if you want a smooth ride. What do you want to do?"
+    },
+    {
+      "id": "raw_distractor_clock_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 433.8,
+      "answer": "We\u2019re in 2026."
+    },
+    {
+      "id": "raw_bridge_hop2_iphone18",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 426.7,
+      "answer": "<search>iPhone 18 Pro price 2026</search>"
+    },
+    {
+      "id": "raw_lateral_orchestra_18min",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 702.4,
+      "answer": "18 minutes \u2014 the orchestra of 80 musicians plays the same piece at the same tempo, so the time doesn\u2019t change."
+    },
+    {
+      "id": "raw_lateral_all_except_6_birds",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 702.2,
+      "answer": "6 birds remain on the wire."
+    },
+    {
+      "id": "raw_unbiased_temporal_router_pixel",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 284.7,
+      "answer": "<search>Google Pixel flagship phone newest battery size</search>"
+    },
+    {
+      "id": "e2e_bare_sup_no_dictionary",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 481.0,
+      "wire_bytes": 0,
+      "answer": "Sure\u2014what can I help you with today?"
+    },
+    {
+      "id": "e2e_greeting_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 540.1,
+      "wire_bytes": 0,
+      "answer": "I\u2019m up \u2014 what\u2019s on your mind today?"
+    },
+    {
+      "id": "e2e_typo_year_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 737.7,
+      "wire_bytes": 0,
+      "answer": "It looks like you might want to know what \u201cyeatr\u201d means\u2014probably a typo for *yacht*. If you mean a specific game, tell me which yacht it is and I can help you decide whether it\u2019s worth playing."
+    },
+    {
+      "id": "e2e_latest_iphone_and_price",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 5405.9,
+      "tools": 2,
+      "answer": "The latest iPhone models announced on September\u202f9,\u202f2026 are the **iPhone 18 Pro**, **iPhone 18 Pro Max**, and **iPhone Duo**. Their starting prices are:\n\n- iPhone 18 Pro: US$1,199 (with pre-orders)\n- iPhone 18 Pro Max: US$1,199 (with pre-orders)"
+    },
+    {
+      "id": "e2e_lateral_towels_60min",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 1741.7,
+      "answer": "60 minutes \u2014 each towel dries at the same rate, and all three are in contact/dried together, so the line\u2019s drying time is 60 minutes."
+    },
+    {
+      "id": "e2e_rechen_q64_473",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 2061.7,
+      "answer": "<<14*37  = 518>>  \n<<518 - 45  = 473>>  \n\nFinal total: **$473**."
+    },
+    {
+      "id": "e2e_multihop_nolan_1970",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 3403.6,
+      "answer": "J. Robert Oppenheimer was the director of the Manhattan Project\u2019s Los Alamos Laboratory during World War II; he was born in New York City in 1904."
+    }
+  ]
+}

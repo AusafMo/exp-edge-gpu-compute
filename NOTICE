@@ -1,0 +1,13 @@
+Inkling-2-Distill-Qwen3.5 (Wave-2 / Wave-3 Release Suite)
+Copyright 2026 Mohammad Ausaf (Inkling-Forge)
+
+Licensed under the Apache License, Version 2.0 (the "License").
+
+Third-Party Open-Source Model, Dataset & Runtime Attributions:
+1. Base Student Models (Apache-2.0):
+   - Qwen/Qwen3.5-2B and Qwen/Qwen3.5-0.8B — Copyright Alibaba Cloud / Qwen Team (Apache License 2.0).
+   - Notice of Modification: Language-model linear weights were adapted via Multi-Turn SFT + Dual-Protocol GRPO LoRA fusion and quantized to GGUF (Q4_K_M).
+2. Teacher Model (Apache-2.0):
+   - thinkingmachines/Inkling-2-Mini (+ DSpark speculative verifier; LA-Quant GGUF via saimcodes/Inkling-2-Mini-LA-Quant-GGUF) — Copyright Thinking Machines Lab (Apache License 2.0).
+3. Seed Function-Calling Prompts & Tool Schemas (CC-BY-4.0):
+   - Wave-3 function-calling seed queries and tool schemas (`wave3_fc_verified.jsonl`) are adapted from `argilla/apigen-function-calling` / `Salesforce/xlam-function-calling-60k` (Liu et al., "APIGen: Automated Pipeline for Generating Verifiable and Diverse Function-Calling Datasets", 2024), licensed under Creative Commons Attribution 4.0 International (CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/). Changes made: 13-gram decontaminated against held-out benchmarks, paired with Hammer-2.1 irrelevance tool-masking schemas, and re-sampled with Thinking Machines Lab's Inkling-2-Mini teacher trajectories.

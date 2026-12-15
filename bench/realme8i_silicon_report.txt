@@ -1,0 +1,60 @@
+mgpu-probe v0.1 — Bare-Metal ARM64 Mobile Silicon & GPU Driver Audit
+======================================================================
+[1] ARM64 SoC & LPDDR4X MEMORY / NEON SDOT ROOFLINE
+======================================================================
+  Arch Timer Freq : 13.00 MHz | Cache Line: D=64 B, I=64 B (CTR_EL0=0x84448004)
+  ISA Extensions  : NEON=YES | FP16=YES | DOTPROD(SDOT)=YES | I8MM=no | SVE=no
+  Core Topology   : cpu0=2.00GHz cpu1=2.00GHz cpu2=2.00GHz cpu3=2.00GHz cpu4=2.00GHz cpu5=2.00GHz cpu6=2.05GHz cpu7=2.05GHz
+  1-Core DRAM Read: 13.58 GB/s (64 MB x 8 streaming NEON ldp)
+  1-Core INT8 SDOT: 131.00 GOPS (raw Cortex-A76 inline asm ceiling, sink=1705032704)
+
+======================================================================
+[2] BARE-METAL /dev/mali0 (`mali_kbase`) KERNEL UAPI & MMU PROBE
+======================================================================
+  /dev/mali0 Init : SUCCESS in 885 us (0 userspace blobs loaded!)
+  kbase UAPI Ver  : 11.38 (JM Job-Manager Frontend) | SET_FLAGS rc=0 | TrackingVMA=OK
+  Silicon ID      : 0x9093 -> Mali-G57 (Valhall v9 JM) MC2 (r0p1)
+  L2 Cache        : 512 KB (1 slice(s), 64-byte cache lines)
+  ZeroCopy GPU MMU: 16 MB shared CPU<->GPU mmap in 1191 us | Max Single Buffer >= 3072 MB
+
+======================================================================
+[3] STOCK OEM VULKAN COMPUTE (`libvulkan.so`)
+======================================================================
+  Vulkan Cold Init: 30008 us (161663 us cold start)
+  Device Name     : Mali-G57 MC2 (Vendor=0x13b5, Device=0x90930010)
+  Vulkan API Ver  : 1.1.177 | Driver Raw=0x08001000 | Warp/Subgroup Size=16
+  Compute Limits  : SharedMem=32 KB | MaxWGInvocations=512 | MaxWGSize=(512,512,512)
+  Buffer Limits   : MaxStorageBuffer=256 MB | MaxPushConst=256 B | Timestamp=76.92 ns/tick
+  Memory Heap[0]  : 5698 MB (flags=0x1)
+  QueueFamily[0]  : count=2 | GRAPHICS=1 COMPUTE=1 TRANSFER=1 | tsBits=64
+  Device Exts (68):
+    VK_KHR_shader_float16_int8                           : SUPPORTED
+    VK_KHR_16bit_storage                                 : SUPPORTED
+    VK_KHR_8bit_storage                                  : SUPPORTED
+    VK_KHR_shader_integer_dot_product                    : missing
+    VK_KHR_cooperative_matrix                            : missing
+    VK_KHR_buffer_device_address                         : SUPPORTED
+    VK_ANDROID_external_memory_android_hardware_buffer   : SUPPORTED
+    VK_KHR_external_semaphore_fd                         : SUPPORTED
+    VK_EXT_global_priority                               : SUPPORTED
+    VK_ARM_shader_core_builtins                          : missing
+
+======================================================================
+[4] STOCK OEM OPENCL & ANDROID SPHAL NAMESPACE PROBE
+======================================================================
+  OpenCL Loaded   : via `libOpenCL.so` in 14070 us
+  Platform / DDK  : OpenCL 3.0 v1.r32p1-01eac0.153dd559bd98e32a0f9720a723652aba | Driver=3.0
+  Device          : Mali-G57 MC2 r0p1 | CUs=2 | MaxFreq=5 MHz | OpenCL C 3.0 v1.r32p1
+  Memory Caps     : GlobalMem=5698 MB | MaxSingleAlloc=5698 MB (OEM Cap!)
+  Cache & Local   : LocalMem=32 KB | L2Cache=512 KB (64 B line) | MaxWG=512
+  ARM OpenCL Exts :
+    cl_khr_fp16                                          : SUPPORTED
+    cl_khr_subgroups                                     : SUPPORTED
+    cl_arm_integer_dot_product_int8                      : SUPPORTED
+    cl_arm_integer_dot_product_accumulate_int8           : SUPPORTED
+    cl_arm_integer_dot_product_accumulate_saturate_int8  : SUPPORTED
+    cl_arm_import_memory                                 : SUPPORTED
+    cl_arm_import_memory_android_hardware_buffer         : SUPPORTED
+    cl_arm_job_slot_selection                            : SUPPORTED
+    cl_arm_scheduling_controls                           : SUPPORTED
+======================================================================

@@ -1,0 +1,59 @@
+{
+  "namespace": "MoAusaf",
+  "repos": [
+    {
+      "repo_id": "MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3",
+      "repo_type": "model",
+      "version": "v3",
+      "url": "https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3"
+    },
+    {
+      "repo_id": "MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3-GGUF",
+      "repo_type": "model",
+      "version": "v3",
+      "url": "https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3-GGUF"
+    },
+    {
+      "repo_id": "MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3",
+      "repo_type": "model",
+      "version": "v3",
+      "url": "https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3"
+    },
+    {
+      "repo_id": "MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3-GGUF",
+      "repo_type": "model",
+      "version": "v3",
+      "url": "https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3-GGUF"
+    },
+    {
+      "repo_id": "MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v2",
+      "repo_type": "model",
+      "version": "v2",
+      "url": "https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v2"
+    },
+    {
+      "repo_id": "MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v2-GGUF",
+      "repo_type": "model",
+      "version": "v2",
+      "url": "https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v2-GGUF"
+    },
+    {
+      "repo_id": "MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v2",
+      "repo_type": "model",
+      "version": "v2",
+      "url": "https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v2"
+    },
+    {
+      "repo_id": "MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v2-GGUF",
+      "repo_type": "model",
+      "version": "v2",
+      "url": "https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v2-GGUF"
+    },
+    {
+      "repo_id": "MoAusaf/Inkling-2-Edge-Orchestrator-MultiTurn-v2",
+      "repo_type": "dataset",
+      "version": "v3",
+      "url": "https://huggingface.co/datasets/MoAusaf/Inkling-2-Edge-Orchestrator-MultiTurn-v2"
+    }
+  ]
+}

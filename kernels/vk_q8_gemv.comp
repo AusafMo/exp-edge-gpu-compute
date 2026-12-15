@@ -1,0 +1,48 @@
+#version 450
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(std430, set = 0, binding = 0) readonly  buffer BufW { ivec4 W[];      };
+layout(std430, set = 0, binding = 1) readonly  buffer BufX { ivec4 X[];      };
+layout(std430, set = 0, binding = 2) readonly  buffer BufS { float scales[]; };
+layout(std430, set = 0, binding = 3) writeonly buffer BufY { float Y[];      };
+
+layout(push_constant) uniform PushConsts {
+    uint K16;
+} pc;
+
+shared int sdata[64];
+
+int dot4_i8(int a, int b) {
+    return bitfieldExtract(a,  0, 8) * bitfieldExtract(b,  0, 8)
+         + bitfieldExtract(a,  8, 8) * bitfieldExtract(b,  8, 8)
+         + bitfieldExtract(a, 16, 8) * bitfieldExtract(b, 16, 8)
+         + bitfieldExtract(a, 24, 8) * bitfieldExtract(b, 24, 8);
+}
+
+void main() {
+    uint lid  = gl_LocalInvocationID.x;
+    uint warp = lid >> 4;
+    uint lane = lid & 15u;
+    uint row  = (gl_WorkGroupID.x << 2) + warp;
+    uint base = row * pc.K16;
+
+    int acc = 0;
+    for (uint k = lane; k < pc.K16; k += 16u) {
+        ivec4 w = W[base + k];
+        ivec4 x = X[k];
+        acc += dot4_i8(w.x, x.x) + dot4_i8(w.y, x.y)
+             + dot4_i8(w.z, x.z) + dot4_i8(w.w, x.w);
+    }
+
+    sdata[lid] = acc;
+    barrier();
+
+    if (lane < 8u) sdata[lid] += sdata[lid + 8u];
+    barrier();
+    if (lane < 4u) sdata[lid] += sdata[lid + 4u];
+    barrier();
+    if (lane == 0u) {
+        int sum = sdata[lid] + sdata[lid + 1u] + sdata[lid + 2u] + sdata[lid + 3u];
+        Y[row] = float(sum) * scales[row];
+    }
+}

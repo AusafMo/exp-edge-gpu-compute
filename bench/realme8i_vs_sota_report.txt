@@ -1,0 +1,26 @@
+========================================================================================
+  REALME 8i (6 GB RAM, MT6781 / Mali-G57) LIVE BENCHMARK VS FRONTIER CLOUD SOTA
+  Tool Stack: 179 KB C11 + Static BearSSL Single-RTT Wiki BM25 + <50 us 64-bit C-FPU
+========================================================================================
+
+1. HEAD-TO-HEAD ACCURACY (%) AGAINST PUBLISHED FRONTIER CLOUD SOTA
+----------------------------------------------------------------------------------------
+System / Model                                 |   SimpleQA |   MMLU-Pro |      GSM8K
+----------------------------------------------------------------------------------------
+[Cloud SOTA] OpenAI o3 (closed-book)           |      49.0% |      92.3% |      96.0%
+[Cloud SOTA] Gemini 2.5 Pro (closed-book)      |      52.9% |      84.0% |      95.5%
+[Cloud SOTA] DeepSeek-R1 671B (closed-book)    |      30.1% |      84.0% |      97.0%
+[Cloud SOTA] GPT-4o (closed-book)              |      38.2% |      72.6% |      94.2%
+[Cloud Search SOTA] Perplexity Sonar Reas. Pro |      85.8% |          — |          —
+----------------------------------------------------------------------------------------
+[Realme 8i] Qwen2.5-0.5B Q8_0 (Naked 644 MB)   |       0.0% |      20.0% |      10.0%
+[Realme 8i] Qwen2.5-0.5B + MGPU Raw-C Tools    |      60.0% |      30.0% |      30.0%
+----------------------------------------------------------------------------------------
+
+2. ON-DEVICE LATENCY & C-TOOL OVERHEAD ON REALME 8i
+----------------------------------------------------------------------------------------
+Model: qwen2.5-0.5b-q8_0 (N=10 per benchmark)
+  - simpleqa  : Naked 0/10 (  0.0%, avg 1.36s) --> MGPU Raw-C 6/10 ( 60.0%, avg 17.07s) [Gain: +60.0 pts]
+  - mmlu_pro  : Naked 2/10 ( 20.0%, avg 1.03s) --> MGPU Raw-C 3/10 ( 30.0%, avg 7.21s) [Gain: +10.0 pts]
+  - gsm8k     : Naked 1/10 ( 10.0%, avg 6.86s) --> MGPU Raw-C 3/10 ( 30.0%, avg 9.26s) [Gain: +20.0 pts]
+

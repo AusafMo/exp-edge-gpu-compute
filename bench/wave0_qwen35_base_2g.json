@@ -1,0 +1,33 @@
+{
+  "label": "Qwen3.5-0.8B-Base-Q4_K_M (Undistilled Control)",
+  "tasks": {
+    "simpleqa": {
+      "acc_pct": 0.0,
+      "correct": 0,
+      "total": 10,
+      "avg_wire_kb": 1.24,
+      "avg_2g_latency_s": 2.69,
+      "avg_words": 128.8
+    },
+    "mmlu_pro": {
+      "acc_pct": 0.0,
+      "correct": 0,
+      "total": 10,
+      "avg_wire_kb": 0.0,
+      "avg_2g_latency_s": 3.28,
+      "avg_words": 234.2
+    },
+    "gsm8k": {
+      "acc_pct": 10.0,
+      "correct": 1,
+      "total": 10,
+      "avg_wire_kb": 0.0,
+      "avg_2g_latency_s": 2.92,
+      "avg_words": 179.1,
+      "avg_rational_steps": 0.1
+    }
+  },
+  "macro_acc_pct": 3.3,
+  "mean_wire_kb_across_suite": 0.41,
+  "acc_per_kb": 8.05
+}

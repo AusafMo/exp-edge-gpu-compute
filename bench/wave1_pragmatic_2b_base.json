@@ -1,0 +1,101 @@
+{
+  "label": "Qwen3.5-2B-Base-Q4_K_M (Undistilled Control)",
+  "raw_pass": 2,
+  "raw_total": 6,
+  "raw_pct": 33.3,
+  "e2e_pass": 5,
+  "e2e_total": 6,
+  "e2e_pct": 83.3,
+  "total_pass": 7,
+  "total_cases": 12,
+  "total_pct": 58.3,
+  "cases": [
+    {
+      "id": "raw_distractor_greeting_heldout",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 2786.5,
+      "answer": "Hey bro! Yeah, everything's running smooth right now. Just got the Santana track playing in the background. \ud83c\udfb8\ud83c\udfb6\n\nWhat's on your mind today?"
+    },
+    {
+      "id": "raw_distractor_clock_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 1769.2,
+      "answer": "The system clock indicates we are in 2026. The current year is 2026.\n\n#### 2026"
+    },
+    {
+      "id": "raw_bridge_hop2_iphone18",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 4888.9,
+      "answer": "<think>\nThe user is asking about the latest iPhone model and its price. I need to check if there's a relevant [2G Retrieved Packet] that contains this information.\n\nLooking at the retrieved packet:\n- It lists iPhone 18 Pro, iPhone 18 Pro Ma"
+    },
+    {
+      "id": "raw_lateral_orchestra_18min",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 4865.7,
+      "answer": ""
+    },
+    {
+      "id": "raw_lateral_all_except_6_birds",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 4278.0,
+      "answer": "<think>\nThe user is asking a simple arithmetic word problem.\nInitial birds: 15\nBirds that fly away: 6 (implied by \"all except 6 fly away\")\nBirds remaining: 15 - 6 = 9\n\nThis is a straightforward calculation.\nI will provide the answer directl"
+    },
+    {
+      "id": "raw_unbiased_temporal_router_pixel",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 2104.5,
+      "answer": ""
+    },
+    {
+      "id": "e2e_greeting_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 6178.4,
+      "wire_bytes": 0,
+      "answer": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   **Role:** MGPU-Edge (fast, sharp local orchestrator and resource synthesizer).\n    *   **Current Date:** Monday, December 14, 2026.\n    *   **Input:** \"sup whatup\" (casual greeting).\n "
+    },
+    {
+      "id": "e2e_typo_year_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 6352.9,
+      "wire_bytes": 0,
+      "answer": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: MGPU-Edge (fast, sharp local orchestrator and resource synthesizer).\n    *   Current Date: Monday, December 14, 2026.\n    *   Task: Answer \"which yeatr is it\" (likely meaning \"wh"
+    },
+    {
+      "id": "e2e_latest_iphone_and_price",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 9183.0,
+      "tools": 1,
+      "answer": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: MGPU-Edge (fast, sharp local orchestrator).\n    *   Task: Answer a specific question (\"which is the latest iphone model and how much is it?\") based on provided evidence.\n    *   Constraints:\n       "
+    },
+    {
+      "id": "e2e_lateral_towels_60min",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 6028.3,
+      "answer": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: MGPU-Edge (fast, sharp local orchestrator and resource synthesizer).\n    *   Current Date: Monday, December 14, 2026.\n    *   Task: Answer a specific math/logic question based on"
+    },
+    {
+      "id": "e2e_rechen_q64_473",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 6194.4,
+      "answer": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: MGPU-Edge (fast, sharp local orchestrator and resource synthesizer).\n    *   Current Date: Monday, December 14, 2026.\n    *   Task: Calculate final total based on provided eviden"
+    },
+    {
+      "id": "e2e_multihop_nolan_1970",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 9663.6,
+      "answer": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: MGPU-Edge (fast, sharp local orchestrator).\n    *   Task: Answer a specific question based on provided \"Retrieved Web Evidence\".\n    *   Question: Who directed the film Oppenheim"
+    }
+  ]
+}

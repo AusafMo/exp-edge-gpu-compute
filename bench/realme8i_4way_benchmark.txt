@@ -1,0 +1,26 @@
+=================================================================================
+  mali-bench — 4-Way Head-to-Head Retail Realme 8i (MT6781 / Mali-G57) Benchmark
+  Workload A : 100-Kernel Sequential Compute Chain (Batch-1 AI Layer Simulation)
+  Workload B : Quantized INT8 AI Matrix-Vector (`Q8_0` GEMV 4096x1024 = 4.19M weights)
+=================================================================================
+
+=================================================================================
+  RESULTS TABLE 1: ENGINE STARTUP & 100-KERNEL GRAPH DISPATCH OVERHEAD
+=================================================================================
+  Engine                           |  Cold Init |  100x Unbatched |    100x Graph
+  ---------------------------------+------------+-----------------+--------------
+  Bare-Metal /dev/mali0 (mali_raw) |    1.57 ms |        10.84 ms |       0.70 ms
+  Stock Vulkan 1.1 (No HW IDP)     |  202.40 ms |        51.70 ms |       1.86 ms
+  Stock OpenCL 3.0 (ARM IDP)       |  194.12 ms |        77.42 ms |       3.05 ms
+
+=================================================================================
+  RESULTS TABLE 2: QUANTIZED INT8 AI GEMV (4096 x 1024 = 4.19M INT8 WEIGHTS)
+=================================================================================
+  Engine                           |   Latency | Bandwidth |   Compute |  Max Err
+  ---------------------------------+-----------+-----------+-----------+---------
+  Bare-Metal /dev/mali0 (mali_raw) |  1.573 ms |  2.69 GB/s |  5.33 GOPS| 0.00e+00
+  Stock Vulkan 1.1 (No HW IDP)     |  2.986 ms |  1.42 GB/s |  2.81 GOPS| 0.00e+00
+  Stock OpenCL 3.0 (ARM IDP)       |  2.228 ms |  1.90 GB/s |  3.77 GOPS| 0.00e+00
+  CPU 1x Cortex-A76 (NEON SDOT)    |  0.530 ms |  7.97 GB/s | 15.82 GOPS| 0.00e+00
+  CPU 2x Cortex-A76 (NEON SDOT)    |  0.833 ms |  5.08 GB/s | 10.07 GOPS| 0.00e+00
+=================================================================================

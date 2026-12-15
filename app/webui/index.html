@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b0e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>MGPU · Bare-Metal Edge AI</title>
+  <style>
+    :root {
+      --bg: #090b0e;
+      --panel: #11161d;
+      --panel-2: #171e27;
+      --border: #232d3b;
+      --text: #e6edf3;
+      --muted: #8b98a9;
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.14);
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.14);
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overscroll-behavior: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--bg);
+    }
+
+    /* Top hardware bar */
+    header {
+      flex-shrink: 0;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      flex-shrink: 0;
+    }
+    .dot.offline { background: var(--danger); box-shadow: none; }
+    .dot.busy { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .hw-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--green);
+      background: var(--green-dim);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.icon-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 34px;
+    }
+    button.icon-btn:active { transform: scale(0.97); }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    select#modelSelect {
+      flex: 1;
+      min-width: 0;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 38px;
+      outline: none;
+    }
+
+    .engine-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 6px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .tools-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    button.tool-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+      min-height: 31px;
+    }
+    button.tool-toggle.on-search {
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+    button.tool-toggle.on-reason {
+      color: var(--green);
+      background: var(--green-dim);
+      border-color: rgba(34, 197, 94, 0.42);
+    }
+
+    .tool-traces {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 7px;
+    }
+
+    .tool-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.35;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+    }
+    .tool-pill.calc {
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    /* Live telemetry strip */
+    .telemetry {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 7px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      margin-top: 1px;
+    }
+    .metric-val.hi-green { color: var(--green); }
+    .metric-val.hi-cyan { color: var(--cyan); }
+
+    /* Collapsible Silicon Drawer */
+    .drawer {
+      display: none;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .drawer.open { display: block; }
+    .drawer code {
+      font-family: var(--mono);
+      color: var(--text);
+      background: var(--panel-2);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* Chat area */
+    main#chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .empty-state {
+      margin: auto 0;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .empty-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 6px 0;
+    }
+
+    .empty-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 12px 0;
+      line-height: 1.45;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button.chip {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      text-align: left;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    button.chip:active { border-color: var(--cyan); }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 92%;
+      gap: 4px;
+    }
+    .msg.user { align-self: flex-end; }
+    .msg.assistant { align-self: flex-start; max-width: 96%; }
+
+    .bubble {
+      padding: 10px 13px;
+      border-radius: 13px;
+      font-size: 14.5px;
+      line-height: 1.52;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg.user .bubble {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.assistant .bubble {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      margin: 8px 0;
+    }
+
+    .bubble code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+
+    .msg-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    /* Bottom composer */
+    footer {
+      flex-shrink: 0;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    }
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    textarea#promptInput {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-family: var(--sans);
+      font-size: 16px; /* Prevents mobile Chrome zoom-on-focus */
+      line-height: 1.35;
+      min-height: 44px;
+      max-height: 120px;
+      resize: none;
+      outline: none;
+    }
+    textarea#promptInput:focus { border-color: var(--cyan); }
+
+    button#sendBtn {
+      background: var(--green);
+      color: #052e16;
+      border: none;
+      border-radius: 11px;
+      padding: 0 16px;
+      height: 44px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    button#sendBtn.stop {
+      background: var(--danger);
+      color: #ffffff;
+    }
+    button#sendBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="top-row">
+        <div class="brand">
+          <span id="statusDot" class="dot"></span>
+          <span class="brand-title">MGPU Console</span>
+          <span id="hwSysTag" class="hw-tag">/dev/mali0 · Valhall v9</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="icon-btn" id="infoBtn" aria-label="Toggle Silicon Info">Silicon</button>
+          <button type="button" class="icon-btn" id="clearBtn" aria-label="Clear Chat">New</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <select id="modelSelect" aria-label="Active GGUF Model">
+          <option value="">Loading on-device models...</option>
+        </select>
+        <span id="engineBadge" class="engine-pill">Mali IDP + A76</span>
+      </div>
+
+      <div class="tools-row">
+        <button type="button" id="toggleSearch" class="tool-toggle on-search" aria-pressed="true">📱 Phone C-Web (Direct)</button>
+        <button type="button" id="toggleReason" class="tool-toggle on-reason" aria-pressed="true">⚡ Rechen-C Q64 + Audit: ON</button>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <div class="metric-label">Prefill</div>
+          <div id="mPrefill" class="metric-val hi-cyan">— t/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Decode</div>
+          <div id="mDecode" class="metric-val hi-green">— t/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">TTFT</div>
+          <div id="mTtft" class="metric-val">— ms</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Tokens</div>
+          <div id="mTokens" class="metric-val">0</div>
+        </div>
+      </div>
+    </header>
+
+    <section id="siliconDrawer" class="drawer">
+      <div><strong>Device:</strong> Realme 8i (<code>MT6781</code> · 2× Cortex-A76 @ 2.05 GHz + 6× Cortex-A55 + ARM Mali-G57 MC2 <code>r0p1</code>)</div>
+      <div style="margin-top:4px;"><strong>Compute Path:</strong> Direct <code>/dev/mali0</code> (<code>mali_kbase 11.38</code>) raw 64-bit Valhall <code>IDP.v4s8</code> 4×16 GEMM co-executing with dynamic <code>big.LITTLE</code> ARMv8.2 <code>SDOT</code> + UFS 2.1 LFU-Clock Flash-MoE eviction.</div>
+      <div style="margin-top:4px;"><strong>Tip:</strong> Open Chrome menu (⋮) → <strong>Add to Home screen</strong> to pin MGPU Console as a full-screen offline app icon.</div>
+    </section>
+
+    <main id="chat">
+      <div id="emptyState" class="empty-state">
+        <p class="empty-title">Bare-Metal On-Device AI + Raw C Tools</p>
+        <p class="empty-sub">Running directly on your Realme 8i silicon with a 179 KB C11 + BearSSL tool engine: <strong>&lt;50 µs 64-bit C-FPU algebra solver</strong> + <strong>single-RTT C-TLS Wikipedia BM25 retrieval</strong> + UFS 2.1 Flash-MoE streaming. Toggle tools above to A/B compare Naked Model vs Guided Raw-C Agent.</p>
+        <div class="chips">
+          <button type="button" class="chip" data-prompt="Who received the IEEE Frank Rosenblatt Award in 2010?">SimpleQA · 2010 IEEE Rosenblatt Award</button>
+          <button type="button" class="chip" data-prompt="Janet's ducks lay 16 eggs per day. She eats three for breakfast every morning and bakes muffins for her friends every day with four. She sells the remainder at the farmers' market daily for $2 per fresh duck egg. How much in dollars does she make every day at the farmers' market?">GSM8K · C-FPU64 Algebra Solver</button>
+          <button type="button" class="chip" data-prompt="A 1200 kg car accelerates uniformly from 10 m/s to 30 m/s over 5 seconds. What net average power in kilowatts (kW) is delivered to the car?">Physics · C-FPU64 Power Calc</button>
+          <button type="button" class="chip" data-prompt="Explain how ARM unified memory lets the CPU and Mali GPU share LLM weights without copying.">Unified CPU/GPU memory</button>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <form id="chatForm" class="composer">
+        <textarea id="promptInput" rows="1" placeholder="Ask your on-device model..." aria-label="Message prompt"></textarea>
+        <button type="submit" id="sendBtn">Run</button>
+      </form>
+    </footer>
+  </div>
+
+  <script>
+    const chatEl = document.getElementById('chat');
+    const emptyEl = document.getElementById('emptyState');
+    const modelSelect = document.getElementById('modelSelect');
+    const engineBadge = document.getElementById('engineBadge');
+    const statusDot = document.getElementById('statusDot');
+    const promptInput = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const chatForm = document.getElementById('chatForm');
+    const mPrefill = document.getElementById('mPrefill');
+    const mDecode = document.getElementById('mDecode');
+    const mTtft = document.getElementById('mTtft');
+    const mTokens = document.getElementById('mTokens');
+    const infoBtn = document.getElementById('infoBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const drawer = document.getElementById('siliconDrawer');
+    const toggleSearchBtn = document.getElementById('toggleSearch');
+    const toggleReasonBtn = document.getElementById('toggleReason');
+
+    let messages = [];
+    let abortCtrl = null;
+    // Search cycles: 'phone' (100% On-Phone Direct C-TLS + Mobile Headers, NO Firecrawl) -> 'hosted' -> 'off'
+    const SEARCH_MODES = [
+      { key: 'phone',  label: '📱 Phone C-Web (Direct)', on: true },
+      { key: 'hosted', label: '🔥 Hosted Crawl Mode',   on: true },
+      { key: 'off',    label: '🚫 Search: OFF',          on: false }
+    ];
+    let searchModeIdx = 0;
+    let rawReasonOn = true;
+
+    toggleSearchBtn.addEventListener('click', () => {
+      searchModeIdx = (searchModeIdx + 1) % SEARCH_MODES.length;
+      const sm = SEARCH_MODES[searchModeIdx];
+      toggleSearchBtn.setAttribute('aria-pressed', String(sm.on));
+      toggleSearchBtn.className = 'tool-toggle' + (sm.on ? ' on-search' : '');
+      toggleSearchBtn.textContent = sm.label;
+    });
+
+    toggleReasonBtn.addEventListener('click', () => {
+      rawReasonOn = !rawReasonOn;
+      toggleReasonBtn.setAttribute('aria-pressed', String(rawReasonOn));
+      toggleReasonBtn.className = 'tool-toggle' + (rawReasonOn ? ' on-reason' : '');
+      toggleReasonBtn.textContent = '⚡ Rechen-C Q64 + Audit: ' + (rawReasonOn ? 'ON' : 'OFF');
+    });
+
+    infoBtn.addEventListener('click', () => drawer.classList.toggle('open'));
+
+    clearBtn.addEventListener('click', () => {
+      if (abortCtrl) abortCtrl.abort();
+      messages = [];
+      chatEl.innerHTML = '';
+      chatEl.appendChild(emptyEl);
+      emptyEl.style.display = 'block';
+      mPrefill.textContent = '— t/s';
+      mDecode.textContent = '— t/s';
+      mTtft.textContent = '— ms';
+      mTokens.textContent = '0';
+    });
+
+    const hwSysTag = document.getElementById('hwSysTag');
+    const MODEL_ENDPOINTS = [
+      {
+        id: 'inkling-2-distill-qwen3.5-2b-q4_k_m',
+        key: 'inkling2b',
+        label: 'Inkling-2-Distill-Qwen3.5-2B-v3 Q4_K_M (1.26 GB · Dual-Protocol SFT+GRPO)',
+        badge: 'Inkling-2 2B v3'
+      },
+      {
+        id: 'inkling-2-distill-qwen3.5-0.8b-q4_k_m',
+        key: 'inkling',
+        label: 'Inkling-2-Distill-Qwen3.5-0.8B-v3 Q4_K_M (522 MB · Dual-Protocol SFT+GRPO)',
+        badge: 'Inkling-2 0.8B v3'
+      },
+      {
+        id: 'qwen3.5-0.8b-base-q4_k_m',
+        key: 'qwen35',
+        label: 'Qwen3.5-0.8B Base Q4_K_M (Undistilled Control)',
+        badge: 'Base 0.8B Control'
+      },
+      {
+        id: 'qwen2.5-0.5b-q8_0',
+        key: 'qwen',
+        label: 'Qwen2.5-0.5B Q8_0 (644 MB · Fast 26 t/s)',
+        badge: 'Mali + big.LITTLE'
+      },
+      {
+        id: 'olmoe-1b-7b-q4_k_m',
+        key: 'olmoe',
+        label: 'OLMoE-1B-7B Q4_K_M (4.02 GB · 7B Flash-MoE)',
+        badge: 'Flash-MoE >RAM'
+      }
+    ];
+
+    let enginePort = 8081;
+    let switchingModel = false;
+
+    function getActiveModelConfig() {
+      const id = modelSelect.value;
+      return MODEL_ENDPOINTS.find(m => m.id === id) || MODEL_ENDPOINTS[0];
+    }
+
+    function getEngineBase() {
+      const proto = window.location.protocol || 'http:';
+      const host = window.location.hostname || '127.0.0.1';
+      return proto + '//' + host + ':' + enginePort;
+    }
+
+    function updateEngineBadge() {
+      const cfg = getActiveModelConfig();
+      engineBadge.textContent = cfg.badge;
+    }
+
+    async function refreshHwStatus() {
+      try {
+        const res = await fetch('/api/status');
+        if (!res.ok) return null;
+        const st = await res.json();
+        if (st.engine_port) enginePort = st.engine_port;
+        if (st.mem_avail_mb > 0) {
+          const tempStr = st.temp_c > 0 ? (' · ' + st.temp_c.toFixed(1) + '°C') : '';
+          hwSysTag.textContent = st.mem_avail_mb + ' MB free' + tempStr;
+        }
+        return st;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function waitEngineReady(maxWaitMs = 25000) {
+      const deadline = Date.now() + maxWaitMs;
+      while (Date.now() < deadline) {
+        try {
+          const r = await fetch(getEngineBase() + '/health');
+          if (r.ok) {
+            statusDot.className = 'dot';
+            return true;
+          }
+        } catch (_) {}
+        await new Promise(res => setTimeout(res, 450));
+      }
+      return false;
+    }
+
+    modelSelect.addEventListener('change', async () => {
+      updateEngineBadge();
+      const cfg = getActiveModelConfig();
+      switchingModel = true;
+      statusDot.className = 'dot busy';
+      sendBtn.disabled = true;
+      engineBadge.textContent = 'Loading...';
+      try {
+        await fetch('/api/select', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: cfg.key, split: 0 })
+        });
+        const ok = await waitEngineReady(30000);
+        statusDot.className = ok ? 'dot' : 'dot offline';
+      } catch (_) {
+        statusDot.className = 'dot offline';
+      } finally {
+        switchingModel = false;
+        sendBtn.disabled = false;
+        updateEngineBadge();
+        refreshHwStatus();
+      }
+    });
+
+    async function loadModels() {
+      modelSelect.innerHTML = '';
+      const st = await refreshHwStatus();
+      const avail = (st && st.models) ? st.models : null;
+      const visible = MODEL_ENDPOINTS.filter(m => !avail || avail[m.key]);
+      const list = visible.length > 0 ? visible : MODEL_ENDPOINTS;
+      for (const m of list) {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.label;
+        if (st && st.active_model === m.id) {
+          opt.selected = true;
+        }
+        modelSelect.appendChild(opt);
+      }
+      updateEngineBadge();
+      statusDot.className = 'dot busy';
+      const ok = await waitEngineReady(15000);
+      statusDot.className = ok ? 'dot' : 'dot offline';
+      refreshHwStatus();
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function formatContent(raw) {
+      // Lightweight code-fence formatter (offline, XSS-safe)
+      const parts = raw.split(/```([\s\S]*?)```/g);
+      let html = '';
+      for (let i = 0; i < parts.length; i++) {
+        if (i % 2 === 0) {
+          html += escapeHtml(parts[i]).replace(/`([^`\n]+)`/g, '<code>$1</code>');
+        } else {
+          const code = parts[i].replace(/^[a-zA-Z0-9_+-]+\n/, '');
+          html += '<pre><code>' + escapeHtml(code) + '</code></pre>';
+        }
+      }
+      return html;
+    }
+
+    function addMessage(role, text) {
+      emptyEl.style.display = 'none';
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + role;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.innerHTML = formatContent(text);
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      wrap.appendChild(bubble);
+      wrap.appendChild(meta);
+      chatEl.appendChild(wrap);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return { wrap, bubble, meta };
+    }
+
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 120) + 'px';
+    });
+
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 640) {
+        e.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        promptInput.value = btn.dataset.prompt;
+        chatForm.requestSubmit();
+      });
+    });
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (abortCtrl) {
+        abortCtrl.abort();
+        return;
+      }
+
+      const text = promptInput.value.trim();
+      if (!text) return;
+
+      promptInput.value = '';
+      promptInput.style.height = '44px';
+
+      const cfg = getActiveModelConfig();
+      const selectedModel = cfg.id;
+      addMessage('user', text);
+      messages.push({ role: 'user', content: text });
+
+      const isMoE = selectedModel.toLowerCase().includes('olmoe');
+      const ui = addMessage('assistant', isMoE
+        ? 'Streaming active 7B MoE experts from UFS 2.1 flash...'
+        : 'Running on Realme 8i silicon...');
+
+      abortCtrl = new AbortController();
+      sendBtn.textContent = 'Stop';
+      sendBtn.classList.add('stop');
+      statusDot.className = 'dot busy';
+
+      const tStart = performance.now();
+      let tFirstToken = null;
+      let fullText = '';
+      let tokCount = 0;
+      let serverTimings = null;
+
+      try {
+        await waitEngineReady(20000);
+
+        const sm = SEARCH_MODES[searchModeIdx];
+        const rawSearchOn = sm.on;
+
+        if (rawSearchOn || rawReasonOn) {
+          ui.bubble.innerHTML = escapeHtml(
+            (rawSearchOn ? ('📱 Direct Phone C-TLS (' + sm.key + ') + ') : '⚡ Rechen-C Q64 Rational + Grounding/Fit Audit on ')
+            + selectedModel + '...'
+          );
+          const res = await fetch('/api/agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: abortCtrl.signal,
+            body: JSON.stringify({
+              prompt: text,
+              search: rawSearchOn,
+              search_mode: sm.key,
+              reason: rawReasonOn,
+              mode: 'chat'
+            })
+          });
+          if (!res.ok) {
+            const errTxt = await res.text();
+            throw new Error('HTTP ' + res.status + ': ' + errTxt.slice(0, 160));
+          }
+          const data = await res.json();
+          const wallMs = Math.round(data.total_ms || (performance.now() - tStart));
+          let toolsHtml = '';
+          if (Array.isArray(data.tools) && data.tools.length > 0) {
+            toolsHtml = '<div class="tool-traces">';
+            for (const t of data.tools) {
+              if (t.type === 'search') {
+                const prov = t.provider === 'hosted' ? '🔥 Hosted' : '📱 Phone-Direct C-TLS';
+                toolsHtml += '<div class="tool-pill">' + prov + ' (' + Math.round(t.ms) + ' ms · ' + (t.bytes || 0) + ' B) · "' + escapeHtml(t.query || '') + '"</div>';
+              } else if (t.type === 'calc') {
+                const us = (Number(t.ms || 0) * 1000).toFixed(1);
+                const auditLbl = t.audit ? (' · ' + t.audit) : '';
+                toolsHtml += '<div class="tool-pill calc">⚡ Rechen-Q64 (' + us + ' µs · ' + t.steps + ' steps' + auditLbl + ') · ' + escapeHtml(t.trace || '') + '</div>';
+              }
+            }
+            toolsHtml += '</div>';
+          }
+          fullText = data.answer || '(Empty response)';
+          ui.bubble.innerHTML = toolsHtml + formatContent(fullText.replace(/\*\*([^*]+)\*\*/g, '$1'));
+          messages.push({ role: 'assistant', content: fullText });
+
+          if (data.prefill_tps > 0) mPrefill.textContent = data.prefill_tps.toFixed(1) + ' t/s';
+          if (data.decode_tps > 0) mDecode.textContent = data.decode_tps.toFixed(1) + ' t/s';
+          mTtft.textContent = wallMs + ' ms';
+          const approxToks = Math.max(1, Math.round(fullText.length / 4));
+          mTokens.textContent = String(approxToks);
+          ui.meta.textContent = [
+            selectedModel,
+            data.prefill_tps > 0 ? (data.prefill_tps.toFixed(1) + ' t/s prefill') : '',
+            data.decode_tps > 0 ? (data.decode_tps.toFixed(1) + ' t/s decode') : '',
+            wallMs + ' ms total'
+          ].filter(Boolean).join(' · ');
+          chatEl.scrollTop = chatEl.scrollHeight;
+          statusDot.className = 'dot';
+          return;
+        }
+
+        const res = await fetch(getEngineBase() + '/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: abortCtrl.signal,
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: messages,
+            stream: true,
+            max_tokens: 384,
+            temperature: 0.6,
+            top_p: 0.9,
+            repeat_penalty: 1.12,
+            presence_penalty: 0.2,
+            dry_multiplier: 0.8,
+            dry_base: 1.75,
+            timings_per_token: true
+          })
+        });
+
+        if (!res.ok) {
+          const errTxt = await res.text();
+          throw new Error('HTTP ' + res.status + ': ' + errTxt.slice(0, 160));
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop() || '';
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const payload = trimmed.slice(5).trim();
+            if (payload === '[DONE]') continue;
+            try {
+              const j = JSON.parse(payload);
+              if (j.timings) serverTimings = j.timings;
+              const delta = j.choices && j.choices[0] && j.choices[0].delta
+                ? (j.choices[0].delta.content || '')
+                : '';
+              if (delta) {
+                if (tFirstToken === null) {
+                  tFirstToken = performance.now();
+                  mTtft.textContent = Math.round(tFirstToken - tStart) + ' ms';
+                }
+                fullText += delta;
+                tokCount++;
+                ui.bubble.innerHTML = formatContent(fullText);
+                mTokens.textContent = String(tokCount);
+
+                const elapsedDecode = (performance.now() - tFirstToken) / 1000;
+                if (serverTimings && serverTimings.predicted_per_second) {
+                  mDecode.textContent = serverTimings.predicted_per_second.toFixed(1) + ' t/s';
+                } else if (elapsedDecode > 0.08 && tokCount > 1) {
+                  mDecode.textContent = ((tokCount - 1) / elapsedDecode).toFixed(1) + ' t/s';
+                }
+                if (serverTimings && serverTimings.prompt_per_second) {
+                  mPrefill.textContent = serverTimings.prompt_per_second.toFixed(1) + ' t/s';
+                }
+                chatEl.scrollTop = chatEl.scrollHeight;
+              }
+            } catch (_) {}
+          }
+        }
+
+        if (fullText) {
+          messages.push({ role: 'assistant', content: fullText });
+          const ppStr = (serverTimings && serverTimings.prompt_per_second)
+            ? serverTimings.prompt_per_second.toFixed(1) + ' t/s prefill'
+            : (tFirstToken ? Math.round(tFirstToken - tStart) + ' ms TTFT' : '');
+          const tgStr = (serverTimings && serverTimings.predicted_per_second)
+            ? serverTimings.predicted_per_second.toFixed(1) + ' t/s decode'
+            : mDecode.textContent + ' decode';
+          ui.meta.textContent = [selectedModel.replace('.gguf', ''), ppStr, tgStr].filter(Boolean).join(' · ');
+        } else {
+          ui.bubble.textContent = '(Empty response)';
+        }
+        statusDot.className = 'dot';
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          if (fullText) messages.push({ role: 'assistant', content: fullText });
+          ui.meta.textContent = 'Stopped';
+          statusDot.className = 'dot';
+        } else {
+          ui.bubble.textContent = 'Error: ' + err.message;
+          statusDot.className = 'dot offline';
+        }
+      } finally {
+        abortCtrl = null;
+        sendBtn.textContent = 'Run';
+        sendBtn.classList.remove('stop');
+        refreshHwStatus();
+      }
+    });
+
+    loadModels();
+  </script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+{
+  "model": "Qwen3.5-2B-Base (Undistilled Control, Q4_K_M, 1.26 GB)",
+  "model_slug": "qwen35_2b_base",
+  "timestamp": "2026-12-14T18:53:12Z",
+  "workers": 16,
+  "zero_hardcoding": true,
+  "decontamination_13gram_verified": true,
+  "splits": {
+    "bamboogle": {
+      "dataset": "chiayewken/bamboogle (official test)",
+      "n": 125,
+      "sub_em_pct": 20.0,
+      "strict_em_pct": 3.2,
+      "f1_pct": 5.73,
+      "mean_hops": 0.0,
+      "mean_wire_kb": 0.0,
+      "elapsed_s": 50.9
+    },
+    "frames": {
+      "dataset": "google/frames-benchmark (stratified seed=42)",
+      "n": 150,
+      "acc_pct": 10.67,
+      "f1_pct": 1.29,
+      "by_reasoning_type_pct": {
+        "Multiple constraints": 9.0,
+        "Numerical": 14.81,
+        "Temporal": 19.61,
+        "Tabular": 4.44
+      },
+      "mean_hops": 0.0,
+      "mean_wire_kb": 0.0,
+      "elapsed_s": 67.4
+    },
+    "bfcl_irrelevance": {
+      "dataset": "gorilla-llm/BFCL_v3_irrelevance (official full)",
+      "n": 240,
+      "acc_pct": 80.0,
+      "elapsed_s": 60.6
+    },
+    "bfcl_live_simple": {
+      "dataset": "gorilla-llm/BFCL_v3_live_simple (official full)",
+      "n": 258,
+      "ast_acc_pct": 65.5,
+      "elapsed_s": 47.2
+    },
+    "bfcl_overall_avg_pct": 72.75,
+    "ifeval": {
+      "dataset": "google/IFEval (official full N=541)",
+      "n": 541,
+      "prompt_level_strict_acc_pct": 1.29,
+      "inst_level_strict_acc_pct": 0.96,
+      "prompt_level_loose_acc_pct": 1.29,
+      "inst_level_loose_acc_pct": 0.96,
+      "elapsed_s": 392.1
+    },
+    "gsm8k": {
+      "dataset": "openai/gsm8k (official test)",
+      "n": 200,
+      "acc_pct": 13.0,
+      "mean_rational_brackets": 0.68,
+      "elapsed_s": 94.0
+    }
+  },
+  "total_items_evaluated": 1514,
+  "industry_macro_avg_pct": 31.74,
+  "total_elapsed_s": 712.4
+}

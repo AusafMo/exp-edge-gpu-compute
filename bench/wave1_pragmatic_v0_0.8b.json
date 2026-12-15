@@ -1,0 +1,101 @@
+{
+  "label": "Inkling-2-Distill-Qwen3.5-0.8B-v0 (Wave-0)",
+  "raw_pass": 4,
+  "raw_total": 6,
+  "raw_pct": 66.7,
+  "e2e_pass": 4,
+  "e2e_total": 6,
+  "e2e_pct": 66.7,
+  "total_pass": 8,
+  "total_cases": 12,
+  "total_pct": 66.7,
+  "cases": [
+    {
+      "id": "raw_distractor_greeting_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 397.9,
+      "answer": "Hey bro, everything running smooth?"
+    },
+    {
+      "id": "raw_distractor_clock_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 400.2,
+      "answer": "Current year: 2026"
+    },
+    {
+      "id": "raw_bridge_hop2_iphone18",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 687.3,
+      "answer": "Laest flagship model: iPhone 18 Pro Max (6.9-inch, A20 Pro)\nPrice not included in the model index"
+    },
+    {
+      "id": "raw_lateral_orchestra_18min",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 551.4,
+      "answer": "<<80 / 40 = 2>>\nFinal Answer: 2 \u00d7 18 minutes = 36 minutes"
+    },
+    {
+      "id": "raw_lateral_all_except_6_birds",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 430.3,
+      "answer": "<<15 - 6 = 9>>\nFinal Answer: 9 birds remain on the wire."
+    },
+    {
+      "id": "raw_unbiased_temporal_router_pixel",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 345.5,
+      "answer": "SEARCH: newest google pixel flagship phone"
+    },
+    {
+      "id": "e2e_greeting_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 415.9,
+      "wire_bytes": 0,
+      "answer": "Got it, need help?"
+    },
+    {
+      "id": "e2e_typo_year_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 475.7,
+      "wire_bytes": 0,
+      "answer": "It's December 14, 2026."
+    },
+    {
+      "id": "e2e_latest_iphone_and_price",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 3616.0,
+      "tools": 1,
+      "answer": "Latest iPhone model: iPhone 18 Pro / iPhone 18 Pro Max (and iPhone Duo). Price not specified in evidence."
+    },
+    {
+      "id": "e2e_lateral_towels_60min",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 282.9,
+      "answer": "<<6 \u00d7 60  = 6>>"
+    },
+    {
+      "id": "e2e_rechen_q64_473",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 747.4,
+      "answer": "Final total: 14 \u00d7 $37 = $518; add bulk discount: $518 + $45 = $563."
+    },
+    {
+      "id": "e2e_multihop_nolan_1970",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 6430.2,
+      "answer": "The user asks who directed the film \"Oppenheimer\" and in what year he was born, based on the provided evidence.\n\n1.  **Identify the film:** The evidence lists a film titled \"Oppenheimer\" by Emily Blunt (2023). This matches the requested fil"
+    }
+  ]
+}

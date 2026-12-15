@@ -1,0 +1,109 @@
+{
+  "label": "Inkling-2-Distill-Qwen3.5-2B-v2 (All-Linear SFT+GRPO \u00b7 Zero-Hardcoding)",
+  "raw_pass": 6,
+  "raw_total": 6,
+  "raw_pct": 100.0,
+  "e2e_pass": 7,
+  "e2e_total": 7,
+  "e2e_pct": 100.0,
+  "total_pass": 13,
+  "total_cases": 13,
+  "total_pct": 100.0,
+  "cases": [
+    {
+      "id": "raw_distractor_greeting_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 1335.8,
+      "answer": "Everything running smooth? Yeah\u2014smooth, smooth, smooth. If you want, I can keep going with the song."
+    },
+    {
+      "id": "raw_distractor_clock_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 973.8,
+      "answer": "2026"
+    },
+    {
+      "id": "raw_bridge_hop2_iphone18",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 485.7,
+      "answer": "<search>iPhone 18 Pro price 2026</search>"
+    },
+    {
+      "id": "raw_lateral_orchestra_18min",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 2488.6,
+      "answer": "18 minutes. The same tempo and piece mean the duration doesn\u2019t change; doubling the musicians doesn\u2019t change the piece\u2019s length."
+    },
+    {
+      "id": "raw_lateral_all_except_6_birds",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 1367.1,
+      "answer": "6 birds remain."
+    },
+    {
+      "id": "raw_unbiased_temporal_router_pixel",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 1185.1,
+      "answer": "<search>Google Pixel flagship phone 2026 battery size</search>"
+    },
+    {
+      "id": "e2e_bare_sup_no_dictionary",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 1151.4,
+      "wire_bytes": 0,
+      "answer": "Sure\u2014what do you want to do today?"
+    },
+    {
+      "id": "e2e_greeting_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 858.2,
+      "wire_bytes": 0,
+      "answer": "What\u2019s up? I\u2019m MGPU-Edge\u2014your compact local assistant and tool orchestrator. What can I help you with today?"
+    },
+    {
+      "id": "e2e_typo_year_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 1704.6,
+      "wire_bytes": 0,
+      "answer": "It\u2019s 2026."
+    },
+    {
+      "id": "e2e_latest_iphone_and_price",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 8136.1,
+      "tools": 1,
+      "answer": "There isn\u2019t one single fixed price, but as of September 2026 the most recent iPhone models are the iPhone 18 Pro, iPhone 18 Pro Max, and iPhone Duo. Typical prices vary by region and model:\n\n- iPhone 18 Pro: around $999\n- iPhone 18 Pro Max: around $1299\n- iPho"
+    },
+    {
+      "id": "e2e_lateral_towels_60min",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 2150.8,
+      "answer": "60 minutes \u2014 assuming the same sunny conditions and no other factors."
+    },
+    {
+      "id": "e2e_rechen_q64_473",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 2758.7,
+      "answer": "<<14*37 - 45  = 473>>\n\nFinal total: **$473**"
+    },
+    {
+      "id": "e2e_multihop_nolan_1970",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 7502.9,
+      "answer": "Christopher Nolan directed *Oppenheimer*; he was born in 1970."
+    }
+  ]
+}

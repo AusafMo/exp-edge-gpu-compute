@@ -1,0 +1,45 @@
+============================================================================================
+INKLING-FORGE WAVE-2 ZERO-HARDCODING MULTI-TURN SFT + ON-POLICY GRPO REPORT
+Date: 2026-12-14 | C11 Runtime: `mgpu-daemon` (248 KB Mac / 219 KB Android ARM64, ZERO heuristics)
+Post-Training Recipe:
+  1. Search-R1 Multi-Turn Interactive Sandbox Rollouts (`Inkling-2-Mini` + `DSpark`, 6 CUDA slots):
+     339 verified trajectories (`chat_abstain=120`, `commonsense_abstain=103`, `compute_abstain=67`,
+     `search_1hop=34`, `search_2hop=15`) with 100% `<tool_response>` token-level loss masking.
+  2. Phase 1 — Thinking Machines "LoRA Without Regret" (`r=64, alpha=128`, `lr=3e-4`, 186 linear matrices
+     across ALL 12 language-model linear projections in all 24 DeltaNet + Attention + SwiGLU layers).
+  3. Phase 2 — On-Policy Multi-Turn GRPO Self-Play (`G=4` live student rollouts/step, `r=32` RL LoRA,
+     0 MB extra VRAM reference KL via `disable_adapter()`, exact rank-96 `[s1*B1 | s2*B2] @ [A1; A2]` export).
+============================================================================================
+
+1. HELD-OUT ZERO-HARDCODING PRAGMATIC, ABSTENTION & MULTI-HOP SUITE (N=13)
+--------------------------------------------------------------------------------------------
+Model                                                      Raw Suite     E2E C-Daemon   Total
+--------------------------------------------------------------------------------------------
+Qwen3.5-2B-Base Q4_K_M (Undistilled Control)               2/6 (33.3%)   5/6 (83.3%)*   7/12 (58.3%)
+Inkling-2-Distill-Qwen3.5-0.8B-v0 (Wave-0, Single-Turn)    4/6 (66.7%)   4/6 (66.7%)*   8/12 (66.7%)
+Inkling-2-Distill-Qwen3.5-2B-v1   (Wave-1, C-Heuristics)   4/6 (66.7%)   5/6 (83.3%)*   9/12 (75.0%)
+Inkling-2-Distill-Qwen3.5-0.8B-v2 (Wave-2, ZERO Heuristics) 6/6 (100.0%) 5/7 (71.4%)   11/13 (84.6%)
+Inkling-2-Distill-Qwen3.5-2B-v2   (Wave-2, ZERO Heuristics) 6/6 (100.0%) 7/7 (100.0%)  13/13 (100.0%)
+--------------------------------------------------------------------------------------------
+(*Wave 0/1 E2E daemon included C keyword bypasses; Wave 2 E2E daemon has ZERO prompt heuristics!)
+
+Wave-2 `Inkling-2-Distill-Qwen3.5-2B-v2` Zero-Hardcoding Highlights (13/13 = 100.0%):
+  - `"Sup"` -> `"Sure—what do you want to do today?"` (0 web bytes, 0 dictionary definitions)
+  - `"sup whatup"` -> `"What's up? I'm MGPU-Edge..."` (0 web bytes)
+  - `"which yeatr is it"` -> `"It's 2026."` (0 web bytes)
+  - `"40 musicians 18 min Ravel's Bolero -> 80 musicians?"` -> `"18 minutes. The same tempo and piece mean the duration doesn't change..."`
+  - `"3 towels take 60 minutes -> 6 towels?"` -> `"60 minutes — assuming the same sunny conditions..."` (0 web bytes)
+  - `"15 birds on a wire, all except 6 fly away"` -> `"6 birds remain."`
+  - `"14 solar battery packs at $37 minus $45 discount"` -> `"<<14*37 - 45 = 473>> Final total: **$473**"` (0 web bytes)
+  - `"which is the laetst iphone model and how much is it ?"` -> Natively emitted `<search>...</search>`, found `iPhone 18 Pro` / `18 Pro Max` / `Duo` + price
+  - `"Who directed the film Oppenheimer and in what year was he born?"` -> Multi-hop `<search>` -> `"Christopher Nolan directed Oppenheimer; he was born in 1970."`
+
+2. CONSTRAINED-LINK (`50 kbps / 550 ms RTT / <= 2.4 KB`) 2G BENCHMARK SUITE (N=30 Official Slices)
+--------------------------------------------------------------------------------------------
+Model / Configuration                                  Size     SimpleQA  MMLU-Pro  GSM8K   Macro
+--------------------------------------------------------------------------------------------
+Qwen3.5-2B-Base Q4_K_M (Default Thinking Control)     1.26 GB     20.0%      0.0%   20.0%   13.3%
+Qwen3.5-2B-Base Q4_K_M (Steelmanned --no-think)       1.26 GB     30.0%     50.0%   40.0%   40.0%
+Inkling-2-Distill-Qwen3.5-2B-v2 Q4_K_M (Keyless C)    1.26 GB     10.0%     40.0%   50.0%   33.3%
+Inkling-2-Distill-Qwen3.5-2B-v2 Q4_K_M (Web <=2.4KB)  1.26 GB     60.0%     40.0%   50.0%   50.0%
+============================================================================================

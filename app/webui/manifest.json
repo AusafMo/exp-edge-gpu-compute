@@ -1,0 +1,18 @@
+{
+  "name": "MGPU Bare-Metal Edge AI",
+  "short_name": "MGPU AI",
+  "description": "Offline bare-metal /dev/mali0 Valhall GPU + Zero-Thrash UFS Flash-MoE LLM Console",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b0e",
+  "theme_color": "#090b0e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%23090b0e'/%3E%3Crect x='18' y='18' width='156' height='156' rx='26' fill='%2311161d' stroke='%2322c55e' stroke-width='6'/%3E%3Cpath d='M52 126V66l24 32 20-26 20 26 24-32v60' fill='none' stroke='%2322c55e' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='96' cy='144' r='7' fill='%2338bdf8'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

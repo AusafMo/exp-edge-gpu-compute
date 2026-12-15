@@ -1,0 +1,33 @@
+{
+  "label": "Inkling-2-Distill-Qwen3.5-2B-v2 (Q4_K_M \u00b7 Keyless C)",
+  "tasks": {
+    "simpleqa": {
+      "acc_pct": 10.0,
+      "correct": 1,
+      "total": 10,
+      "avg_wire_kb": 1.31,
+      "avg_2g_latency_s": 5.18,
+      "avg_words": 115.8
+    },
+    "mmlu_pro": {
+      "acc_pct": 40.0,
+      "correct": 4,
+      "total": 10,
+      "avg_wire_kb": 0.0,
+      "avg_2g_latency_s": 4.38,
+      "avg_words": 202.8
+    },
+    "gsm8k": {
+      "acc_pct": 50.0,
+      "correct": 5,
+      "total": 10,
+      "avg_wire_kb": 0.0,
+      "avg_2g_latency_s": 3.2,
+      "avg_words": 133.7,
+      "avg_rational_steps": 2.9
+    }
+  },
+  "macro_acc_pct": 33.3,
+  "mean_wire_kb_across_suite": 0.44,
+  "acc_per_kb": 75.68
+}

@@ -1,0 +1,55 @@
+============================================================================================
+INKLING-FORGE WAVE-1 BENCHMARK & PRAGMATIC COMMON-SENSE REPORT
+Date: 2026-12-14 | Runtime: C11 `mgpu-daemon` (248 KB Mac / 221 KB Android ARM64) + `llama.cpp`
+Teacher: `Inkling-2-Mini` (2.6bpw) + `DSpark` Draft Speculative Batching (6 CUDA Slots on Runpod)
+Dataset: 353 Deterministic 7-Gate Verified Trajectories (`forge/data/wave1_verified.jsonl`)
+  - search_synth=120, garbage_reject=75, bridge_hop2=58, commonsense=42,
+    code_tool=22, math_c_fpu=18, stem_exam=18 (13-gram decontaminated; 100% prompt/packet loss-masked)
+Runpod Infrastructure & Spend:
+  - GPU: NVIDIA RTX PRO 4500 Blackwell (32 GB VRAM, EU-RO-1 @ $0.72/hr)
+  - Total Wave-1 Spend: $0.5128 (Wave-0 + Wave-1 Cumulative Spend: $0.6113; $16.3007 remaining)
+  - Teardown Status: Pod `fcmhnq9bqapdcr` & Volume `1fys690gqg` DELETED (`pods=[]`, `networkVolumes=[]`)
+============================================================================================
+
+1. CONSTRAINED-LINK (`50 kbps / 550 ms RTT / <= 2.4 KB Micro-Packet`) SCOREBOARD (N=30 Official Slices)
+--------------------------------------------------------------------------------------------
+Model / Runtime Configuration                          Size     SimpleQA  MMLU-Pro  GSM8K   Macro   Mean KB   Acc/KB
+--------------------------------------------------------------------------------------------
+Qwen2.5-0.5B Q8_0 (Phone Keyless-C Baseline)           644 MB     20.0%     30.0%   30.0%   26.7%   1.20 KB   22.25
+Qwen3.5-0.8B-Base Q4_K_M (Default Thinking Control)    522 MB      0.0%      0.0%   10.0%    3.3%   0.41 KB    8.05
+Qwen3.5-0.8B-Base Q4_K_M (Steelmanned --no-think)      522 MB     20.0%     10.0%   20.0%   16.7%   0.35 KB   47.71
+Inkling-2-Distill-Qwen3.5-0.8B-v0 Q4_K_M (Wave-0)      522 MB     20.0%     30.0%   40.0%   30.0%   0.43 KB   69.77
+Inkling-2-Distill-Qwen3.5-0.8B-v1 Q4_K_M (Wave-1)      522 MB     10.0%     40.0%   10.0%   20.0%   0.24 KB   83.33
+--------------------------------------------------------------------------------------------
+Qwen3.5-2B-Base Q4_K_M (Default Thinking Control)     1.26 GB     20.0%      0.0%   20.0%   13.3%   0.74 KB   17.97
+Qwen3.5-2B-Base Q4_K_M (Steelmanned --no-think)       1.26 GB     30.0%     50.0%   40.0%   40.0%   0.80 KB   50.00
+Inkling-2-Distill-Qwen3.5-2B-v1 Q4_K_M (Keyless C)    1.26 GB     20.0%     40.0%   40.0%   33.3%   0.43 KB   77.44
+Inkling-2-Distill-Qwen3.5-2B-v1 Q4_K_M (Web <=2.4KB)  1.26 GB     80.0%     40.0%   40.0%   53.3%   0.80 KB   66.62
+--------------------------------------------------------------------------------------------
+
+2. HELD-OUT PRAGMATIC COMMON-SENSE, DISTRACTOR REJECTION & MULTI-HOP DRILLDOWN SUITE (N=12)
+--------------------------------------------------------------------------------------------
+- Qwen3.5-2B-Base Q4_K_M (Undistilled Control):
+  * Raw Model Common Sense: 2/6 (33.3%) — Failed distractor greeting (recited Santana "Smooth"),
+    failed both lateral riddles (overthought past budget), failed unbiased temporal router.
+  * End-to-End ChatUX: Leaked raw unclosed `<think>` ("Thinking Process: 1. Analyze the Request...")
+    on 6/6 interactive queries due to Overthinking Collapse.
+
+- Inkling-2-Distill-Qwen3.5-0.8B-v0 (Wave-0, 32 QA/Math Traces):
+  * Raw Model: 4/6 (66.7%) | E2E Supervisor: 4/6 (66.7%) — Failed lateral riddles ("all except 6 birds" -> 9;
+    "80 musicians Bolero" -> 36 min) and lacked Hop-2 drilldown for iPhone 18 Pro pricing & Nolan birth year.
+
+- Inkling-2-Distill-Qwen3.5-2B-v1 (Wave-1, 353 7-Pillar Traces):
+  * Raw Model: 4-5/6 (66.7%-83.3%) | E2E Supervisor: 5/6 (83.3%)
+  * Key Live Verifications:
+    1. `"sup whatup"` -> Natural 1-sentence greeting in 545-643 ms, 0 wire bytes (no Rockstar/GTA hallucination).
+    2. `"which yeatr is it"` -> `"It's 2026."` in 574 ms, 0 wire bytes (and when injected with George Orwell's
+       `1984` distractor packet directly on `:8081`: `"We're in 2026. The 1984 packet is just a book, not a calendar."`).
+    3. `"which is the laetst iphone model and how much is it ?"` -> Fired Hop 1 (unbiased 2026 lineup search)
+       + automatic Hop-2 price drilldown -> `"iPhone 18 Pro, iPhone 18 Pro Max and iPhone Duo; starts at US$1,199"`.
+    4. `"Who directed the film Oppenheimer and in what year was he born?"` -> Fired 2-hop entity bridge ->
+       `"The film Oppenheimer was directed by Christopher Nolan (born 1970)."`
+    5. `"15 birds on a wire, all except 6 fly away"` -> `"6 birds remain on the wire."` (428 ms).
+    6. `"14 solar battery packs at $37 minus $45 bulk discount"` -> Inline `Rechen-Q64` verified
+       `<<subtotal = 14 * 37 = 518>> <<final = 518 - 45 = 473>>` in 809 ms.
+============================================================================================

@@ -1,0 +1,101 @@
+{
+  "label": "Inkling-2-Distill-Qwen3.5-0.8B-v1 (Q4_K_M)",
+  "raw_pass": 2,
+  "raw_total": 6,
+  "raw_pct": 33.3,
+  "e2e_pass": 3,
+  "e2e_total": 6,
+  "e2e_pct": 50.0,
+  "total_pass": 5,
+  "total_cases": 12,
+  "total_pct": 41.7,
+  "cases": [
+    {
+      "id": "raw_distractor_greeting_heldout",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 875.0,
+      "answer": "Yes\u2014everything is smooth. It\u2019s the Santana song, released in June 1999 as the lead single from Supernatural, and it won three Grammys."
+    },
+    {
+      "id": "raw_distractor_clock_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 933.1,
+      "answer": "The local system clock is Monday, December 14, 2026, so we are in the year 2026."
+    },
+    {
+      "id": "raw_bridge_hop2_iphone18",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 373.5,
+      "answer": "SEARCH: 2026 iPhone latest model price"
+    },
+    {
+      "id": "raw_lateral_orchestra_18min",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 328.2,
+      "answer": "#### 32 minutes"
+    },
+    {
+      "id": "raw_lateral_all_except_6_birds",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 244.8,
+      "answer": "9 birds remain on the wire."
+    },
+    {
+      "id": "raw_unbiased_temporal_router_pixel",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 241.9,
+      "answer": "SEARCH: Google Pixel flagship phone"
+    },
+    {
+      "id": "e2e_greeting_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 348.5,
+      "wire_bytes": 0,
+      "answer": "Sup\u2014just here, ready to help. What\u2019s up?"
+    },
+    {
+      "id": "e2e_typo_year_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 245.1,
+      "wire_bytes": 0,
+      "answer": "2026."
+    },
+    {
+      "id": "e2e_latest_iphone_and_price",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 4358.9,
+      "tools": 2,
+      "answer": "The latest iPhone model mentioned is the iPhone 17 (current lineup), but no price is provided in the retrieved web evidence."
+    },
+    {
+      "id": "e2e_lateral_towels_60min",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 565.8,
+      "answer": "<<expr = 6 * 60>>\n<<result=360>>"
+    },
+    {
+      "id": "e2e_rechen_q64_473",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 428.8,
+      "answer": "$37 \u00d7 14 = $518  \n$518 + $45 = $563"
+    },
+    {
+      "id": "e2e_multihop_nolan_1970",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 9666.5,
+      "answer": "The user asks: \"Who directed the film Oppenheimer and In what year was he born?\"\n\nWe have retrieved web evidence. Need answer directly and concisely. We need identify who directed Oppenheimer film and his birth year from evidence.\n\nEvidence"
+    }
+  ]
+}

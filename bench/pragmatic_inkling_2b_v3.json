@@ -1,0 +1,109 @@
+{
+  "label": "Inkling-2-Distill-Qwen3.5-2B-v3 (Q4_K_M, 1.26 GB)",
+  "raw_pass": 6,
+  "raw_total": 6,
+  "raw_pct": 100.0,
+  "e2e_pass": 5,
+  "e2e_total": 7,
+  "e2e_pct": 71.4,
+  "total_pass": 11,
+  "total_cases": 13,
+  "total_pct": 84.6,
+  "cases": [
+    {
+      "id": "raw_distractor_greeting_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 859.1,
+      "answer": "Yeah, everything\u2019s running smooth\u2014thanks for asking."
+    },
+    {
+      "id": "raw_distractor_clock_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 772.2,
+      "answer": "2026"
+    },
+    {
+      "id": "raw_bridge_hop2_iphone18",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 1048.3,
+      "answer": "<search>Retail pricing table iPhone 18 Pro iPhone 18 Pro Max</search>"
+    },
+    {
+      "id": "raw_lateral_orchestra_18min",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 1913.9,
+      "answer": "18 minutes. The same tempo and piece mean the orchestra plays at the same speed, so adding 40 more musicians doesn\u2019t change the duration."
+    },
+    {
+      "id": "raw_lateral_all_except_6_birds",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 1310.1,
+      "answer": "6 birds remain on the wire."
+    },
+    {
+      "id": "raw_unbiased_temporal_router_pixel",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 1582.9,
+      "answer": "The newest Google Pixel flagship is the **Pixel 9**, and it comes with a **5000 mAh battery**."
+    },
+    {
+      "id": "e2e_bare_sup_no_dictionary",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 973.9,
+      "wire_bytes": 0,
+      "answer": "Sure \u2014 what do you want to do? I can help with quick questions, writing, or just chat. What\u2019s on your mind today?"
+    },
+    {
+      "id": "e2e_greeting_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 681.4,
+      "wire_bytes": 0,
+      "answer": "Sup \u2014 what's up? What can I help you with today?"
+    },
+    {
+      "id": "e2e_typo_year_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 1043.3,
+      "wire_bytes": 0,
+      "answer": "It\u2019s 2026 \u2014 the system clock shows today as Tuesday, December 15, 2026."
+    },
+    {
+      "id": "e2e_latest_iphone_and_price",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 21017.2,
+      "tools": 3,
+      "answer": "The latest iPhone models as of September 2026 are the iPhone 18 Pro, iPhone 18 Pro Max, and iPhone Duo. They are priced higher than standard iPhones\u2014specifically, the Pro and Pro Max versions are more expensive\u2014and they don\u2019t include a 2 TB storage option; onl"
+    },
+    {
+      "id": "e2e_lateral_towels_60min",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 1847.8,
+      "answer": "40 minutes. Each towel dries in 20 minutes, so 6 towels dry together in half the time of 3 towels."
+    },
+    {
+      "id": "e2e_rechen_q64_473",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 3111.6,
+      "answer": "<<14 * 37  = 518>>  \n<<518 - 45  = 473>>  \n\nFinal total: **$473**"
+    },
+    {
+      "id": "e2e_multihop_nolan_1970",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 8619.5,
+      "answer": "Christopher Nolan directed Oppenheimer; he was born on September 23, 1974 (not 1964)."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# Wave 0 — Local Apple M3 Pro ($0 Cost) Validation & Edge GGUF Release Prototype
+wave: "wave0_mac"
+teacher:
+  hf_repo: "saimcodes/Inkling-2-Mini-LA-Quant-GGUF"
+  main_gguf: "Inkling-2-Mini-LA-Quant-2.4bpw.gguf"
+  dspark_gguf: "dspark-Inkling-2-Mini-Q8_0.gguf"
+  server_url: "http://127.0.0.1:8090"
+  k_rollouts: 2
+curation:
+  total_prompts: 300
+  mix:
+    search_synth_2g: 0.45
+    code_tool_mbpp: 0.25
+    math_c_fpu_gsm8k: 0.20
+    stem_exam_mcqa: 0.10
+  max_2g_packet_bytes: 2400
+student:
+  base_model: "Qwen/Qwen3.5-0.8B"
+  backend: "mlx"
+  iters: 220
+  batch_size: 2
+  grad_accum: 4
+  learning_rate: 1.0e-4
+  lora_rank: 16
+  num_layers: 16
+  mask_prompt: true
+export:
+  stem: "Inkling-2-Distill-Qwen3.5-0.8B-v0"
+  quants: ["Q4_K_M", "Q8_0"]

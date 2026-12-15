@@ -1,0 +1,266 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 2dcb345..3c9e5e5 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -15,6 +15,9 @@
+ #include "ggml.h"
+ #include "common.h"
+ #include "tiled/tiled.h"
++#if defined(MGPU_ENABLE_FLASH_MOE)
++#include "mgpu_flash_moe.h"
++#endif
+ 
+ #if defined(_MSC_VER) || defined(__MINGW32__)
+ #include <malloc.h> // using malloc.h with MSC/MINGW
+@@ -1506,10 +1509,17 @@ UseGgmlGemm2:;
+     // Now select a reasonable chunk size.
+     int chunk_size = 16;
+ 
+-    // We need to step up the size if it's small
++    // We need to step up the size if it's small (except on heterogeneous ARM big.LITTLE with >2 threads,
++    // where chunk_size=64 drops nchunk0 below nth*4 and forces static equal partitioning across big/little cores).
++#if defined(MGPU_ENABLE_HETERO) && defined(__aarch64__)
++    if ((nr0 == 1 || nr1 == 1) && nth <= 2) {
++        chunk_size = 64;
++    }
++#else
+     if (nr0 == 1 || nr1 == 1) {
+         chunk_size = 64;
+     }
++#endif
+ 
+     // distribute the work across the inner or outer loop based on which one is larger
+     // The number of chunks in the 0/1 dim.
+@@ -1809,6 +1819,9 @@ static void ggml_compute_forward_mul_mat_id(
+                 matrix_row_counts[i02] += 1;
+             }
+         }
++#if defined(MGPU_ENABLE_FLASH_MOE)
++        mgpu_flash_moe_prepare_step(src0->data, nb02, n_as, matrix_row_counts);
++#endif
+     }
+ 
+     // reset current_chunk
+@@ -1819,6 +1832,10 @@ static void ggml_compute_forward_mul_mat_id(
+ 
+     ggml_barrier(params->threadpool);
+ 
++#if defined(MGPU_ENABLE_FLASH_MOE)
++    mgpu_flash_moe_prefetch_parallel(ith, nth);
++#endif
++
+     for (int cur_a = 0; cur_a < n_as; ++cur_a) {
+         const int64_t cne1 = matrix_row_counts[cur_a];
+ 
+@@ -1839,9 +1856,15 @@ static void ggml_compute_forward_mul_mat_id(
+         const int64_t nr1 = cne1;
+ 
+         int chunk_size = 16;
++#if defined(MGPU_ENABLE_HETERO) && defined(__aarch64__)
++        if ((nr0 == 1 || nr1 == 1) && nth <= 2) {
++            chunk_size = 64;
++        }
++#else
+         if (nr0 == 1 || nr1 == 1) {
+             chunk_size = 64;
+         }
++#endif
+ 
+         // disable for NUMA
+         const bool disable_chunking = ggml_is_numa();
+diff --git a/ggml/src/ggml-cpu/llamafile/sgemm.cpp b/ggml/src/ggml-cpu/llamafile/sgemm.cpp
+index 256ffa4..d21af47 100644
+--- a/ggml/src/ggml-cpu/llamafile/sgemm.cpp
++++ b/ggml/src/ggml-cpu/llamafile/sgemm.cpp
+@@ -53,6 +53,9 @@
+ #include "ggml-cpu-impl.h"
+ #include "ggml-quants.h"
+ #include "simd-mappings.h"
++#if defined(MGPU_ENABLE_HETERO)
++#include "mgpu_llama_hetero.h"
++#endif
+ 
+ #include <array>
+ #include <type_traits>
+@@ -4615,6 +4618,11 @@ bool llamafile_sgemm(const struct ggml_compute_params * params, int64_t m, int64
+         tb.matmul(m, n);
+         return true;
+ #elif defined(__ARM_FEATURE_DOTPROD)
++#if defined(MGPU_ENABLE_HETERO)
++        if (mgpu_hetero::mul_mat_q8_0_hetero(params, m, n, k, A, lda, B, ldb, C, ldc)) {
++            return true;
++        }
++#endif
+         tinyBLAS_Q0_ARM<block_q8_0> tb{
+             k, (const block_q8_0 *)A, lda,
+             (const block_q8_0 *)B, ldb,
+diff --git a/ggml/src/ggml-cpu/repack.cpp b/ggml/src/ggml-cpu/repack.cpp
+index f515c57..0549033 100644
+--- a/ggml/src/ggml-cpu/repack.cpp
++++ b/ggml/src/ggml-cpu/repack.cpp
+@@ -15,8 +15,12 @@
+ #include <cstring>
+ #include <cassert>
+ #include <cstdio>  // for GGML_ASSERT
++#include <type_traits>
+ 
+ #include "repack.h"
++#if defined(MGPU_ENABLE_HETERO)
++#include "mgpu_llama_hetero.h"
++#endif
+ 
+ #if defined(__GNUC__)
+ #pragma GCC diagnostic ignored "-Woverlength-strings"
+@@ -3838,6 +3842,12 @@ static int repack_q8_0_to_q8_0_4_bl(struct ggml_tensor *       t,
+         return -1;
+     }
+ 
++#if defined(MGPU_ENABLE_HETERO) && defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD)
++    if (interleave_block == 4) {
++        mgpu_hetero::repack_register_q8_0(t->data, data, nrow, nblocks);
++    }
++#endif
++
+     for (int b = 0; b < nrow; b += nrows_interleaved) {
+         for (int64_t x = 0; x < nblocks; x++) {
+             for (int i = 0; i < nrows_interleaved; i++) {
+@@ -4708,10 +4718,30 @@ template <typename BLOC_TYPE, int64_t INTER_SIZE, int64_t NB_COLS, ggml_type PAR
+         // disable for NUMA
+         const bool disable_chunking = ggml_is_numa();
+ 
+-        // 4x chunks per thread
+-        const int64_t nr0 = ggml_nrows(op->src[0]);
++        int64_t m_gpu = 0;
++#if defined(MGPU_ENABLE_HETERO) && defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD)
++        if constexpr (std::is_same<BLOC_TYPE, block_q8_0>::value &&
++                      INTER_SIZE == 4 && NB_COLS == 4 && PARAM_TYPE == GGML_TYPE_Q8_0) {
++            if (ne02 == 1 && ne12 == 1) {
++                m_gpu = mgpu_hetero::repack_begin_q8_0_4x4(
++                    params, src0->data, wdata, nbw1, ne01, ne11, ne00 / QK8_0);
++                if (m_gpu >= ne01) {
++                    mgpu_hetero::repack_finish_q8_0_4x4(
++                        params, m_gpu, ne11, (float *) dst->data, nb1 / nb0);
++                    return;
++                }
++            }
++        }
++#endif
++
++        // Fine-grained dynamic chunking across heterogeneous ARM big.LITTLE cores
++        const int64_t nr0 = ggml_nrows(op->src[0]) - m_gpu;
+ 
++#if defined(MGPU_ENABLE_HETERO) && defined(__aarch64__)
++        int     nth_scaled  = (nth > 2) ? (nth * 16) : (nth * 4);
++#else
+         int     nth_scaled  = nth * 4;
++#endif
+         int64_t chunk_size0 = (nr0 + nth_scaled - 1) / nth_scaled;
+         int64_t nchunk0     = (nr0 + chunk_size0 - 1) / chunk_size0;
+ 
+@@ -4755,8 +4785,8 @@ template <typename BLOC_TYPE, int64_t INTER_SIZE, int64_t NB_COLS, ggml_type PAR
+             const int64_t ith0 = current_chunk % nchunk0;
+             const int64_t ith1 = current_chunk / nchunk0;
+ 
+-            int64_t src0_start = dr0 * ith0;
+-            int64_t src0_end   = MIN(src0_start + dr0, nr0);
++            int64_t src0_start = m_gpu + dr0 * ith0;
++            int64_t src0_end   = MIN(src0_start + dr0, m_gpu + nr0);
+ 
+             // full-plane range for src1
+             int64_t src1_start = ith1 * ne11;
+@@ -4778,6 +4808,13 @@ template <typename BLOC_TYPE, int64_t INTER_SIZE, int64_t NB_COLS, ggml_type PAR
+ 
+             current_chunk = ggml_threadpool_chunk_add(params->threadpool, 1);
+         }
++
++#if defined(MGPU_ENABLE_HETERO) && defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD)
++        if (m_gpu > 0) {
++            mgpu_hetero::repack_finish_q8_0_4x4(
++                params, m_gpu, ne11, (float *) dst->data, nb1 / nb0);
++        }
++#endif
+     }
+ 
+     void forward_mul_mat_id(ggml_compute_params * params, ggml_tensor * op) {
+diff --git a/src/llama-mmap.cpp b/src/llama-mmap.cpp
+index 5f158b6..c5c93c4 100644
+--- a/src/llama-mmap.cpp
++++ b/src/llama-mmap.cpp
+@@ -3,6 +3,9 @@
+ #include "llama-impl.h"
+ 
+ #include "ggml.h"
++#if defined(MGPU_ENABLE_FLASH_MOE)
++#include "mgpu_flash_moe.h"
++#endif
+ 
+ #include <cstring>
+ #include <cstdlib>
+@@ -712,6 +715,15 @@ struct llama_mmap::impl {
+         int fd = file->file_id();
+         int flags = MAP_SHARED;
+         if (numa) { prefetch = 0; }
++#if defined(MGPU_ENABLE_FLASH_MOE)
++        if (prefetch > 0 && mgpu_flash_moe_enabled()) {
++            const size_t avail_ram = mgpu_read_mem_available_bytes();
++            if (avail_ram > 0 && size > (avail_ram * 65ULL) / 100ULL) {
++                /* Avoid MAP_POPULATE thrashing when GGUF exceeds physical free RAM */
++                prefetch = 0;
++            }
++        }
++#endif
+ #ifdef __linux__
+         if (posix_fadvise(fd, 0, 0, POSIX_FADV_SEQUENTIAL)) {
+             LLAMA_LOG_WARN("warning: posix_fadvise(.., POSIX_FADV_SEQUENTIAL) failed: %s\n",
+@@ -744,7 +756,15 @@ struct llama_mmap::impl {
+             }
+         }
+         for (const auto & range : lazy_ranges) {
++#if defined(MGPU_ENABLE_FLASH_MOE)
++            if (mgpu_flash_moe_enabled()) {
++                advise(range.first, range.second, POSIX_MADV_NORMAL, "POSIX_MADV_NORMAL");
++            } else {
++                advise(range.first, range.second, POSIX_MADV_RANDOM, "POSIX_MADV_RANDOM");
++            }
++#else
+             advise(range.first, range.second, POSIX_MADV_RANDOM, "POSIX_MADV_RANDOM");
++#endif
+         }
+         if (numa) {
+             if (posix_madvise(addr, file->size(), POSIX_MADV_RANDOM)) {
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 57d3a03..fc518ee 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -24,6 +24,9 @@
+ 
+ #include "ggml.h"
+ #include "ggml-cpp.h"
++#if defined(MGPU_ENABLE_FLASH_MOE)
++#include "mgpu_flash_moe.h"
++#endif
+ 
+ #include <algorithm>
+ #include <cassert>
+@@ -1903,7 +1906,20 @@ bool llama_model_base::load_tensors(llama_model_loader & ml) {
+         __func__, load_mode_name);
+ 
+     // build a list of buffer types for the CPU and GPU devices
+-    pimpl->cpu_buft_list = make_cpu_buft_list(devices, params.use_extra_bufts, params.no_host);
++    bool use_extra_bufts = params.use_extra_bufts;
++#if defined(MGPU_ENABLE_FLASH_MOE)
++    if (use_extra_bufts && ml.use_mmap && mgpu_flash_moe_enabled()) {
++        const size_t avail_ram = mgpu_read_mem_available_bytes();
++        if (avail_ram > 0 && ml.size_data > (avail_ram * 65ULL) / 100ULL) {
++            LLAMA_LOG_INFO("%s: [mgpu-flash-moe] model weights (%.2f GiB) > 65%% of MemAvailable (%.2f GiB) -> bypassing anonymous-RAM CPU_REPACK to keep zero-copy UFS mmap active\n",
++                __func__,
++                (double) ml.size_data / (1024.0 * 1024.0 * 1024.0),
++                (double) avail_ram / (1024.0 * 1024.0 * 1024.0));
++            use_extra_bufts = false;
++        }
++    }
++#endif
++    pimpl->cpu_buft_list = make_cpu_buft_list(devices, use_extra_bufts, params.no_host);
+     for (const auto & dev : devices) {
+         buft_list_t buft_list = make_gpu_buft_list(dev.dev, split_mode, tensor_split);
+         // add CPU buffer types as a fallback

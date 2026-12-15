@@ -1,0 +1,41 @@
+# Build & Hardware Artifacts
+build/
+target/
+tools/
+third_party/
+models/
+*.o
+*.a
+*.so
+*.spv
+*.gguf
+*.safetensors
+
+# Python / Distillation Venvs & Scratches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+forge/.venv/
+forge/runs/
+forge/release/
+forge/bfcl_gorilla_pr/
+forge/data/wave0_*
+forge/data/wave1_*
+
+# Local Experiment Logs & Caches
+wandb/
+swanlog/
+bench/datasets/
+bench/wiki_search_cache.json
+bench/packages_before.txt
+bench/meminfo_before.txt
+bench/debloat_run.log
+
+# Secrets & OS / Editor Files
+.env
+.env.*
+.hf_tok
+.DS_Store
+.vscode/
+.idea/

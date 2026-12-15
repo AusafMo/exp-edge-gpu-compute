@@ -1,0 +1,101 @@
+{
+  "label": "Inkling-2-Distill-Qwen3.5-2B-v1 (Q4_K_M)",
+  "raw_pass": 4,
+  "raw_total": 6,
+  "raw_pct": 66.7,
+  "e2e_pass": 5,
+  "e2e_total": 6,
+  "e2e_pct": 83.3,
+  "total_pass": 9,
+  "total_cases": 12,
+  "total_pct": 75.0,
+  "cases": [
+    {
+      "id": "raw_distractor_greeting_heldout",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 831.3,
+      "answer": "Hey, everything running smooth. Just got the new Santana track out, and the vibe is smooth as ever."
+    },
+    {
+      "id": "raw_distractor_clock_heldout",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 1211.7,
+      "answer": "We\u2019re in 2026. The 1984 packet is just a book, not a calendar."
+    },
+    {
+      "id": "raw_bridge_hop2_iphone18",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 3814.1,
+      "answer": "SEARCH: iPhone 18 Pro Max price"
+    },
+    {
+      "id": "raw_lateral_orchestra_18min",
+      "suite": "raw_model",
+      "ok": false,
+      "ms": 3775.7,
+      "answer": "If tempo and piece are unchanged, the work is constant: 40 musicians \u00d7 18 minutes = 720 musician\u2011minutes. With 80 musicians, the time is 720 \u00f7 80 = 9 minutes.\n\n#### 9 minutes"
+    },
+    {
+      "id": "raw_lateral_all_except_6_birds",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 428.0,
+      "answer": "6 birds remain on the wire."
+    },
+    {
+      "id": "raw_unbiased_temporal_router_pixel",
+      "suite": "raw_model",
+      "ok": true,
+      "ms": 568.6,
+      "answer": "SEARCH: newest Google Pixel flagship phone"
+    },
+    {
+      "id": "e2e_greeting_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 643.1,
+      "wire_bytes": 0,
+      "answer": "Sup \u2014 how\u2019s your day going? Anything urgent or just hanging out?"
+    },
+    {
+      "id": "e2e_typo_year_zero_bytes",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 574.6,
+      "wire_bytes": 0,
+      "answer": "It\u2019s 2026."
+    },
+    {
+      "id": "e2e_latest_iphone_and_price",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 10269.1,
+      "tools": 2,
+      "answer": "The latest iPhone models as of September 2026 are the iPhone 18 Pro, iPhone 18 Pro Max and iPhone Duo; the iPhone 18 Pro starts at **US$1,199** (pre\u2011orders Sept\u202f12, release Sept\u202f18)."
+    },
+    {
+      "id": "e2e_lateral_towels_60min",
+      "suite": "e2e_daemon",
+      "ok": false,
+      "ms": 6820.4,
+      "answer": "More towels increase surface area and airflow on the line, so drying is faster; roughly half as long, around 30 minutes."
+    },
+    {
+      "id": "e2e_rechen_q64_473",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 809.7,
+      "answer": "<<subtotal = 14 * 37 = 518>>\n<<final = 518 - 45 = 473>>"
+    },
+    {
+      "id": "e2e_multihop_nolan_1970",
+      "suite": "e2e_daemon",
+      "ok": true,
+      "ms": 9472.6,
+      "answer": "The film *Oppenheimer* was directed by Christopher Nolan (born 1970)."
+    }
+  ]
+}

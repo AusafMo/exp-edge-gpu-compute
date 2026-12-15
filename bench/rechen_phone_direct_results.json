@@ -1,0 +1,12 @@
+{
+  "simpleqa": {
+    "hits": 2,
+    "acc_pct": 20.0,
+    "avg_s": 29.97
+  },
+  "gsm8k": {
+    "hits": 3,
+    "acc_pct": 30.0,
+    "avg_s": 14.34
+  }
+}
