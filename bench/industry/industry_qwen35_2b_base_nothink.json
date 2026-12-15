@@ -1,0 +1,74 @@
+{
+  "model": "Qwen3.5-2B-Base (No-Think Iso-Budget, Q4_K_M, 1.26 GB)",
+  "model_slug": "qwen35_2b_base_nothink",
+  "timestamp": "2026-12-15T04:16:02Z",
+  "workers": 16,
+  "enable_thinking": false,
+  "zero_hardcoding": true,
+  "decontamination_13gram_verified": true,
+  "splits": {
+    "bamboogle": {
+      "dataset": "chiayewken/bamboogle (official test)",
+      "n": 125,
+      "sub_em_pct": 12.8,
+      "strict_em_pct": 4.0,
+      "f1_pct": 6.67,
+      "mean_hops": 0.46,
+      "mean_wire_kb": 1.07,
+      "mean_completion_tokens": 229.4,
+      "elapsed_s": 60.0
+    },
+    "frames": {
+      "dataset": "google/frames-benchmark (stratified seed=42)",
+      "n": 150,
+      "acc_pct": 8.67,
+      "f1_pct": 7.03,
+      "by_reasoning_type_pct": {
+        "Multiple constraints": 10.0,
+        "Numerical": 3.7,
+        "Temporal": 5.88,
+        "Tabular": 6.67
+      },
+      "mean_hops": 0.66,
+      "mean_wire_kb": 1.46,
+      "mean_completion_tokens": 369.8,
+      "elapsed_s": 115.7
+    },
+    "bfcl_irrelevance": {
+      "dataset": "gorilla-llm/BFCL_v3_irrelevance (official full)",
+      "n": 240,
+      "acc_pct": 90.42,
+      "mean_completion_tokens": 195.2,
+      "elapsed_s": 49.4
+    },
+    "bfcl_live_simple": {
+      "dataset": "gorilla-llm/BFCL_v3_live_simple (official full)",
+      "n": 258,
+      "ast_acc_pct": 56.59,
+      "mean_completion_tokens": 74.9,
+      "elapsed_s": 29.7
+    },
+    "bfcl_overall_avg_pct": 73.5,
+    "ifeval": {
+      "dataset": "google/IFEval (official full N=541)",
+      "n": 541,
+      "prompt_level_strict_acc_pct": 64.7,
+      "inst_level_strict_acc_pct": 73.86,
+      "prompt_level_loose_acc_pct": 68.76,
+      "inst_level_loose_acc_pct": 77.7,
+      "mean_completion_tokens": 379.4,
+      "elapsed_s": 151.9
+    },
+    "gsm8k": {
+      "dataset": "openai/gsm8k (official test)",
+      "n": 200,
+      "acc_pct": 64.0,
+      "mean_rational_brackets": 0.45,
+      "mean_completion_tokens": 201.5,
+      "elapsed_s": 40.6
+    }
+  },
+  "total_items_evaluated": 1514,
+  "industry_macro_avg_pct": 49.53,
+  "total_elapsed_s": 447.3
+}

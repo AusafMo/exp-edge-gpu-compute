@@ -629,7 +629,7 @@ def collect_live_state(repo_root: Path) -> dict:
         s4 = {"title": "Edge GGUF Quantize", "status": "pending", "detail": "Waiting for fusion"}
 
     if w3_done:
-        s5 = {"title": "6-Pillar Industry Eval", "status": "done", "detail": "Wave 3 Done (9,084 Evals)"}
+        s5 = {"title": "6-Pillar Industry Eval", "status": "done", "detail": "8 Configs (12,112 Evals)"}
     elif (bench_dir / "wave2_inkling_distill_2b_2g.json").exists():
         s5 = {"title": "50kbps 2G A/B Eval", "status": "done", "detail": "Wave 0 + 1 + 2 (SFT+GRPO) Complete"}
     elif distill_bench_json.exists() and (bench_dir / "wave1_inkling_distill_0.8b_2g.json").exists():
@@ -693,9 +693,11 @@ def collect_live_state(repo_root: Path) -> dict:
     ind_dir = bench_dir / "industry"
     for fn, hi in (
         ("industry_qwen35_0_8b_base.json", False),
+        ("industry_qwen35_0_8b_base_nothink.json", False),
         ("industry_inkling_0_8b_v2.json", False),
         ("industry_inkling_0_8b_v3.json", True),
         ("industry_qwen35_2b_base.json", False),
+        ("industry_qwen35_2b_base_nothink.json", False),
         ("industry_inkling_2b_v2.json", False),
         ("industry_inkling_2b_v3.json", True),
     ):
