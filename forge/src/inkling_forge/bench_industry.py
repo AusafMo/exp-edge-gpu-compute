@@ -282,6 +282,7 @@ def run_zero_hardcoding_agent_loop(
     max_tokens_per_hop: int = 640,
     temperature: float = 0.0,
     clock: str = "Monday, December 14, 2026",
+    enable_thinking: bool = True,
 ) -> dict[str, Any]:
     """
     Executes the exact zero-hardcoding multi-turn loop from `src/mgpu_phone_daemon.c` Stage 2D
@@ -303,6 +304,8 @@ def run_zero_hardcoding_agent_loop(
     final_reasoning = ""
     completion_tokens = 0
 
+    tmpl_extra = {} if enable_thinking else {"chat_template_kwargs": {"enable_thinking": False}}
+
     for _turn in range(max_searches + 2):
         res = _http_post_json(
             f"{engine_url.rstrip('/')}/v1/chat/completions",
@@ -310,6 +313,7 @@ def run_zero_hardcoding_agent_loop(
                 "messages": messages,
                 "max_tokens": max_tokens_per_hop,
                 "temperature": temperature,
+                **tmpl_extra,
             },
             timeout=180.0,
         )
@@ -362,9 +366,11 @@ def run_zero_hardcoding_agent_loop(
                     ],
                     "max_tokens": 256,
                     "temperature": 0.0,
+                    **tmpl_extra,
                 },
                 timeout=120.0,
             )
+            completion_tokens += int((res2.get("usage") or {}).get("completion_tokens") or 0)
             cleaned = re.sub(
                 r"<search>.*?</search>",
                 "",
@@ -613,8 +619,10 @@ def run_industry_benchmark_suite(
     bfcl_simple_n: int = 258,
     ifeval_n: int = 541,
     gsm8k_n: int = 200,
+    enable_thinking: bool = True,
 ) -> dict[str, Any]:
     t_suite = time.time()
+    tmpl_extra = {} if enable_thinking else {"chat_template_kwargs": {"enable_thinking": False}}
     search_client = CachedDaemonSearchClient(daemon_url=daemon_url, cache_path=cache_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     model_sub_dir = submissions_dir / model_id_slug
@@ -625,6 +633,7 @@ def run_industry_benchmark_suite(
         "model_slug": model_id_slug,
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "workers": workers,
+        "enable_thinking": enable_thinking,
         "zero_hardcoding": True,
         "decontamination_13gram_verified": True,
         "splits": {},
@@ -653,6 +662,7 @@ def run_industry_benchmark_suite(
                 user_prompt=q,
                 max_hops=3,
                 max_tokens_per_hop=640,
+                enable_thinking=enable_thinking,
             )
             m = compute_qa_metrics(res["answer"], gold)
             return {
@@ -666,6 +676,7 @@ def run_industry_benchmark_suite(
                 "hops": res["hops"],
                 "queries": res["queries"],
                 "wire_bytes": res["wire_bytes"],
+                "completion_tokens": res["completion_tokens"],
             }
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
@@ -680,6 +691,7 @@ def run_industry_benchmark_suite(
             "f1_pct": round(100.0 * sum(r["f1"] for r in bamb_res) / n, 2),
             "mean_hops": round(sum(r["hops"] for r in bamb_res) / n, 2),
             "mean_wire_kb": round(sum(r["wire_bytes"] for r in bamb_res) / (n * 1024.0), 2),
+            "mean_completion_tokens": round(sum(r["completion_tokens"] for r in bamb_res) / n, 1),
             "elapsed_s": round(time.time() - t0, 1),
         }
         (model_sub_dir / "bamboogle_predictions.jsonl").write_text(
@@ -707,6 +719,7 @@ def run_industry_benchmark_suite(
                 user_prompt=q,
                 max_hops=4,
                 max_tokens_per_hop=640,
+                enable_thinking=enable_thinking,
             )
             m = compute_qa_metrics(res["answer"], gold)
             return {
@@ -721,6 +734,7 @@ def run_industry_benchmark_suite(
                 "hops": res["hops"],
                 "queries": res["queries"],
                 "wire_bytes": res["wire_bytes"],
+                "completion_tokens": res["completion_tokens"],
             }
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
@@ -742,6 +756,7 @@ def run_industry_benchmark_suite(
             },
             "mean_hops": round(sum(r["hops"] for r in fr_res) / n, 2),
             "mean_wire_kb": round(sum(r["wire_bytes"] for r in fr_res) / (n * 1024.0), 2),
+            "mean_completion_tokens": round(sum(r["completion_tokens"] for r in fr_res) / n, 1),
             "elapsed_s": round(time.time() - t0, 1),
         }
         (model_sub_dir / "frames_predictions.jsonl").write_text(
@@ -767,16 +782,18 @@ def run_industry_benchmark_suite(
             user_msgs = row["question"][0]
             res = _http_post_json(
                 f"{engine_url.rstrip('/')}/v1/chat/completions",
-                {"messages": user_msgs, "tools": oai_tools, "max_tokens": 512, "temperature": 0.0},
+                {"messages": user_msgs, "tools": oai_tools, "max_tokens": 512, "temperature": 0.0, **tmpl_extra},
                 timeout=120.0,
             )
             msg = res["choices"][0]["message"]
             cnt = (msg.get("content") or "").strip()
+            toks = int((res.get("usage") or {}).get("completion_tokens") or 0)
             calls = parse_qwen35_tool_calls(cnt, msg.get("tool_calls"), funcs)
             abstained = len(calls) == 0
             return {
                 "id": row["id"],
                 "abstained": abstained,
+                "completion_tokens": toks,
                 "result": format_bfcl_submission_result(calls, cnt),
             }
 
@@ -787,6 +804,7 @@ def run_industry_benchmark_suite(
             "dataset": "gorilla-llm/BFCL_v3_irrelevance (official full)",
             "n": n,
             "acc_pct": round(100.0 * sum(1 for r in irr_res if r["abstained"]) / n, 2),
+            "mean_completion_tokens": round(sum(r["completion_tokens"] for r in irr_res) / n, 1),
             "elapsed_s": round(time.time() - t0, 1),
         }
         (model_sub_dir / "BFCL_v3_irrelevance_result.json").write_text(
@@ -822,17 +840,19 @@ def run_industry_benchmark_suite(
             user_msgs = row["question"][0]
             res = _http_post_json(
                 f"{engine_url.rstrip('/')}/v1/chat/completions",
-                {"messages": user_msgs, "tools": oai_tools, "max_tokens": 512, "temperature": 0.0},
+                {"messages": user_msgs, "tools": oai_tools, "max_tokens": 512, "temperature": 0.0, **tmpl_extra},
                 timeout=120.0,
             )
             msg = res["choices"][0]["message"]
             cnt = (msg.get("content") or "").strip()
+            toks = int((res.get("usage") or {}).get("completion_tokens") or 0)
             calls = parse_qwen35_tool_calls(cnt, msg.get("tool_calls"), funcs)
             gt = sa_map.get(row["id"], [])
             ast_ok = grade_bfcl_simple_ast(calls, gt)
             return {
                 "id": row["id"],
                 "ast_ok": ast_ok,
+                "completion_tokens": toks,
                 "result": format_bfcl_submission_result(calls, cnt),
             }
 
@@ -843,6 +863,7 @@ def run_industry_benchmark_suite(
             "dataset": "gorilla-llm/BFCL_v3_live_simple (official full)",
             "n": n,
             "ast_acc_pct": round(100.0 * sum(1 for r in sim_res if r["ast_ok"]) / n, 2),
+            "mean_completion_tokens": round(sum(r["completion_tokens"] for r in sim_res) / n, 1),
             "elapsed_s": round(time.time() - t0, 1),
         }
         if "bfcl_irrelevance" in summary["splits"]:
@@ -876,16 +897,19 @@ def run_industry_benchmark_suite(
                     "messages": [{"role": "user", "content": row["prompt"]}],
                     "max_tokens": 1280,
                     "temperature": 0.0,
+                    **tmpl_extra,
                 },
                 timeout=180.0,
             )
             msg = res["choices"][0]["message"]
             cnt = msg.get("content") or ""
+            toks = int((res.get("usage") or {}).get("completion_tokens") or 0)
             g = grade_ifeval_item(row["instruction_id_list"], row["kwargs"], cnt)
             return {
                 "key": row["key"],
                 "prompt": row["prompt"],
                 "response": cnt,
+                "completion_tokens": toks,
                 **g,
             }
 
@@ -901,6 +925,7 @@ def run_industry_benchmark_suite(
             "inst_level_strict_acc_pct": round(100.0 * sum(1 for b in all_inst_s if b) / len(all_inst_s), 2),
             "prompt_level_loose_acc_pct": round(100.0 * sum(1 for r in if_res if r["prompt_loose"]) / n, 2),
             "inst_level_loose_acc_pct": round(100.0 * sum(1 for b in all_inst_l if b) / len(all_inst_l), 2),
+            "mean_completion_tokens": round(sum(r["completion_tokens"] for r in if_res) / n, 1),
             "elapsed_s": round(time.time() - t0, 1),
         }
         (model_sub_dir / "ifeval_input_response_data.jsonl").write_text(
@@ -937,15 +962,17 @@ def run_industry_benchmark_suite(
                     ],
                     "max_tokens": 768,
                     "temperature": 0.0,
+                    **tmpl_extra,
                 },
                 timeout=180.0,
             )
             msg = res["choices"][0]["message"]
             cnt = (msg.get("content") or "").strip()
             rsn = (msg.get("reasoning_content") or "").strip()
+            toks = int((res.get("usage") or {}).get("completion_tokens") or 0)
             combined = f"<think>\n{rsn}\n</think>\n{cnt}" if rsn else cnt
             ok, pred_num, n_expr = eval_rational_and_grade_gsm8k(combined, gold)
-            return {"idx": idx, "gold": gold, "pred": pred_num, "ok": ok, "rational_brackets": n_expr}
+            return {"idx": idx, "gold": gold, "pred": pred_num, "ok": ok, "rational_brackets": n_expr, "completion_tokens": toks}
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
             gsm_res = list(ex.map(_eval_gsm, enumerate(gsm_rows)))
@@ -955,6 +982,7 @@ def run_industry_benchmark_suite(
             "n": n,
             "acc_pct": round(100.0 * sum(1 for r in gsm_res if r["ok"]) / n, 2),
             "mean_rational_brackets": round(sum(r["rational_brackets"] for r in gsm_res) / n, 2),
+            "mean_completion_tokens": round(sum(r["completion_tokens"] for r in gsm_res) / n, 1),
             "elapsed_s": round(time.time() - t0, 1),
         }
         _save_progress()

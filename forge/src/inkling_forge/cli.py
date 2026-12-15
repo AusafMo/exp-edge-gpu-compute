@@ -124,6 +124,7 @@ def main() -> None:
     p_ind.add_argument("--bfcl-simple-n", type=int, default=258)
     p_ind.add_argument("--ifeval-n", type=int, default=541)
     p_ind.add_argument("--gsm8k-n", type=int, default=200)
+    p_ind.add_argument("--no-think", action="store_true", help="Pass enable_thinking=False for fair iso-budget base evaluation.")
 
     args = parser.parse_args()
 
@@ -211,6 +212,7 @@ def main() -> None:
             bfcl_simple_n=args.bfcl_simple_n,
             ifeval_n=args.ifeval_n,
             gsm8k_n=args.gsm8k_n,
+            enable_thinking=not args.no_think,
         )
     else:
         raise SystemExit(f"Unknown command: {args.cmd}")
