@@ -1,4 +1,4 @@
-# edge-gpu-compute
+# exp-edge-gpu-compute
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![HF Models](https://img.shields.io/badge/Hugging%20Face-Qwen3.5%20Distill%20Weights-yellow)](https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3)
@@ -106,7 +106,7 @@ On a slow phone decoding at `10` to `15 tok/s`, a model that spends `3,000` `<th
 ## Repository layout
 
 ```text
-edge-gpu-compute/
+exp-edge-gpu-compute/
 ├── include/
 │   ├── mali_raw.h             # Direct /dev/mali0 Job Manager (JM) compute driver
 │   ├── mgpu_flash_moe.h       # UFS 2.1 LFU-Clock >RAM MoE expert streamer

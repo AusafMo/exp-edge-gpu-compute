@@ -1,6 +1,6 @@
 # inkling-forge
 
-`inkling-forge` (`Apache-2.0`) is the post-training, 13-gram decontamination, GGUF quantization, and benchmark package inside [`edge-gpu-compute`](https://github.com/AusafMo/edge-gpu-compute).
+`inkling-forge` (`Apache-2.0`) is the post-training, 13-gram decontamination, GGUF quantization, and benchmark package inside [`exp-edge-gpu-compute`](https://github.com/AusafMo/exp-edge-gpu-compute).
 
 It trains `Qwen/Qwen3.5-0.8B` (`522 MB` `Q4_K_M`) and `Qwen/Qwen3.5-2B` (`1.26 GB` `Q4_K_M`) on verified multi-turn web search (`<search> -> <tool_response>`), OpenAI JSON-Schema function calling (`<tools> -> <tool_call>`), tool abstention, and 64-bit fraction offloading (`<<expr = result>>`) sampled from Thinking Machines Lab's `Inkling-2-Mini` (`+ DSpark`).
 

@@ -205,7 +205,7 @@ tags:
 {v2_banner}`{repo_name}` is an experimental tool-routing and multi-hop search fine-tune of [`{base_model}`](https://huggingface.co/{base_model}) (`{gguf_size}` in `Q4_K_M` GGUF), trained with two-stage LoRA SFT + on-policy GRPO on `499` verified trajectories sampled from Thinking Machines Lab's [`Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (`+ DSpark`).
 
 - Companion weights: {companion}
-- Code and C11 runtime: [`AusafMo/edge-gpu-compute`](https://github.com/AusafMo/edge-gpu-compute)
+- Code and C11 runtime: [`AusafMo/exp-edge-gpu-compute`](https://github.com/AusafMo/exp-edge-gpu-compute)
 - Training trajectories and `12,112` evaluation logs: [`{hf_namespace}/Inkling-2-Edge-Orchestrator-MultiTurn-v2`](https://huggingface.co/datasets/{hf_namespace}/Inkling-2-Edge-Orchestrator-MultiTurn-v2) (`0 / 2,655` 13-gram train/test overlaps)
 
 ## Training setup
@@ -278,7 +278,7 @@ size_categories:
 
 # Inkling-2-Edge-Orchestrator-MultiTurn (`499` Verified Trajectories + `12,112` Evaluation Logs)
 
-Code and C11 runtime: [`AusafMo/edge-gpu-compute`](https://github.com/AusafMo/edge-gpu-compute)
+Code and C11 runtime: [`AusafMo/exp-edge-gpu-compute`](https://github.com/AusafMo/exp-edge-gpu-compute)
 
 This dataset contains `499` verified, 13-gram decontaminated (`0 / 2,655` test overlaps across 8 benchmarks) trajectories sampled from Thinking Machines Lab's `Inkling-2-Mini` (`+ DSpark`), along with all `12,112` per-item evaluation outputs (`8` configurations x `1,514` test items).
 
