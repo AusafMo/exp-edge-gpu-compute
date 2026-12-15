@@ -174,8 +174,6 @@ def compute_qa_metrics(pred_raw: str, gold_raw: str) -> dict[str, Any]:
         return 2 * prec * rec / (prec + rec)
 
     f1 = max(_f1(pred_concise_norm), _f1(pred_full_norm))
-    if sub_em and len(g_toks) <= 5:
-        f1 = max(f1, min(1.0, 2 * len(g_toks) / (len(g_toks) + max(len(pred_concise_norm.split()), len(g_toks)))))
     return {"em": em, "sub_em": sub_em, "f1": round(f1, 4), "concise": concise[:200]}
 
 
@@ -265,37 +263,118 @@ _SEARCH_STOPWORDS = {
     "current", "currently", "present", "now", "today", "recent", "recently",
 }
 
+MGPU_NATIVE_TOOLS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "web_search",
+            "description": (
+                "Search Wikipedia and live web snippets (<=2.4 KB micro-packet) for external, "
+                "entity-specific, or time-sensitive facts. Issue short atomic entity queries (2-5 words)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "Concise neutral entity or topic search query (2-5 words).",
+                    }
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "calc",
+            "description": "Evaluate an exact 64-bit rational arithmetic expression (+, -, *, /, parentheses).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "expression": {
+                        "type": "string",
+                        "description": "Arithmetic expression such as (1812 - 1776) / 4.",
+                    }
+                },
+                "required": ["expression"],
+            },
+        },
+    },
+]
+
+AGENT_NATIVE_SYS_TEMPLATE = (
+    "System Clock: {clock}.\n"
+    "You are MGPU-Edge, a compact local assistant.\n"
+    "Use `web_search` only when external or time-sensitive facts are needed, issuing short atomic entity queries (2-5 words) one hop at a time.\n"
+    "Use `calc` for exact multi-step arithmetic. When no external lookup is needed, reply directly and follow any user formatting rules strictly."
+)
+
+
+def format_native_agent_sys(clock: str = "Monday, December 14, 2026") -> str:
+    return AGENT_NATIVE_SYS_TEMPLATE.format(clock=clock)
+
+
+def _eval_rechen_expr_str(raw_expr: str) -> str:
+    ebuf = (
+        str(raw_expr)
+        .replace("×", "*")
+        .replace("÷", "/")
+        .replace("−", "-")
+        .replace("^", "**")
+        .replace("$", "")
+        .replace(",", "")
+        .strip()
+    )
+    if "=" in ebuf:
+        ebuf = ebuf.split("=")[0].strip()
+    if not re.fullmatch(r"[0-9\.\+\-\*\/\%\(\)\s]+", ebuf):
+        return "error: invalid arithmetic expression"
+    try:
+        if "//" in ebuf or "%" in ebuf or "**" in ebuf:
+            val_f = float(eval(ebuf, {"__builtins__": {}}, {}))
+            if abs(val_f - round(val_f)) < 1e-9:
+                return str(int(round(val_f)))
+            return f"{val_f:.6g}"
+        f_expr = re.sub(r"\d+(?:\.\d+)?", lambda nm: f"Fraction('{nm.group(0)}')", ebuf)
+        val = eval(f_expr, {"__builtins__": {}}, {"Fraction": Fraction})
+        return str(val.numerator) if val.denominator == 1 else f"{float(val):.6g}"
+    except Exception:
+        return "error: invalid arithmetic expression"
+
 
 def _query_bag_sig(raw_q: str) -> str:
-    toks = sorted({t for t in re.findall(r"[a-z0-9\-]{2,}", raw_q.lower()) if t not in _SEARCH_STOPWORDS})
+    toks = sorted({t for t in re.findall(r"[\w\-&'\.]{2,}", raw_q.lower()) if t not in _SEARCH_STOPWORDS})
     return " ".join(toks)
 
 
 # ==============================================================================
-# 3. Zero-Hardcoding Multi-Turn Search-R1 Agent Runner (Exact C11 Parity)
+# 3. Zero-Hardcoding Multi-Turn Agent Runner (Exact C11 Native Tools + Legacy Parity)
 # ==============================================================================
 def run_zero_hardcoding_agent_loop(
     engine_url: str,
     search_client: CachedDaemonSearchClient,
     user_prompt: str,
     max_hops: int = 4,
-    max_tokens_per_hop: int = 640,
+    max_tokens_per_hop: int = 1024,
     temperature: float = 0.0,
     clock: str = "Monday, December 14, 2026",
     enable_thinking: bool = True,
+    use_native_tools: bool = True,
 ) -> dict[str, Any]:
     """
     Executes the exact zero-hardcoding multi-turn loop from `src/mgpu_phone_daemon.c` Stage 2D
-    against `llama-server` (`/v1/chat/completions`), including order-invariant query-bag
-    deduplication and a clean synthesis-only boundary turn when `max_hops` searches are reached
-    so raw `<search>...</search>` XML tags never leak as final answers.
+    against `llama-server` (`/v1/chat/completions`), supporting native OpenAI `tools` (`web_search`,
+    `calc`) as well as backward-compatible `<search>...</search>` XML tags.
     """
+    sys_content = format_native_agent_sys(clock=clock) if use_native_tools else format_agent_sys(clock=clock)
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": format_agent_sys(clock=clock)},
+        {"role": "system", "content": sys_content},
         {"role": "user", "content": user_prompt},
     ]
     max_searches = max(1, max_hops - 1)
     seen_sigs: set[str] = set()
+    n_calc_calls = 0
     forced_synth = False
     hops_used = 0
     wire_bytes = 0
@@ -303,18 +382,23 @@ def run_zero_hardcoding_agent_loop(
     final_content = ""
     final_reasoning = ""
     completion_tokens = 0
+    funcs_inner = [t["function"] for t in MGPU_NATIVE_TOOLS]
 
     tmpl_extra = {} if enable_thinking else {"chat_template_kwargs": {"enable_thinking": False}}
 
-    for _turn in range(max_searches + 2):
+    for _turn in range(max_searches + 3):
+        payload: dict[str, Any] = {
+            "messages": messages,
+            "max_tokens": max_tokens_per_hop,
+            "temperature": temperature,
+            **tmpl_extra,
+        }
+        if use_native_tools and not forced_synth:
+            payload["tools"] = MGPU_NATIVE_TOOLS
+
         res = _http_post_json(
             f"{engine_url.rstrip('/')}/v1/chat/completions",
-            {
-                "messages": messages,
-                "max_tokens": max_tokens_per_hop,
-                "temperature": temperature,
-                **tmpl_extra,
-            },
+            payload,
             timeout=180.0,
         )
         msg = res["choices"][0]["message"]
@@ -322,6 +406,63 @@ def run_zero_hardcoding_agent_loop(
         cnt = (msg.get("content") or "").strip()
         completion_tokens += int((res.get("usage") or {}).get("completion_tokens") or 0)
 
+        # 1. Check native OpenAI `tool_calls` or `<tool_call>` XML (`web_search` / `calc`)
+        parsed_tcs = (
+            parse_qwen35_tool_calls(cnt, msg.get("tool_calls"), funcs_inner)
+            if (use_native_tools and not forced_synth)
+            else []
+        )
+        if parsed_tcs:
+            tc0 = parsed_tcs[0]
+            t_name = tc0.get("name") or ""
+            t_args = tc0.get("arguments") or {}
+            raw_api_tcs = msg.get("tool_calls") or []
+            tc_id = (raw_api_tcs[0].get("id") if raw_api_tcs else None) or f"call_{_turn + 1}"
+
+            if t_name == "calc" and n_calc_calls < 4:
+                expr_s = str(t_args.get("expression") or "").strip()
+                if expr_s:
+                    n_calc_calls += 1
+                    c_val = _eval_rechen_expr_str(expr_s)
+                    oai_tc = {
+                        "id": tc_id,
+                        "type": "function",
+                        "function": {"name": "calc", "arguments": json.dumps({"expression": expr_s})},
+                    }
+                    messages.append({"role": "assistant", "reasoning_content": rsn, "content": "", "tool_calls": [oai_tc]})
+                    messages.append({"role": "tool", "tool_call_id": tc_id, "name": "calc", "content": c_val})
+                    continue
+
+            if t_name == "web_search":
+                q_str = " ".join(str(t_args.get("query") or "").strip().split())
+                q_sig = _query_bag_sig(q_str) or q_str.lower()
+                if len(q_str) >= 2 and q_sig not in seen_sigs and hops_used < max_searches:
+                    seen_sigs.add(q_sig)
+                    hops_used += 1
+                    queries.append(q_str)
+                    snippet, hop_bytes = search_client.search(q_str)
+                    wire_bytes += hop_bytes
+                    oai_tc = {
+                        "id": tc_id,
+                        "type": "function",
+                        "function": {"name": "web_search", "arguments": json.dumps({"query": q_str})},
+                    }
+                    messages.append(
+                        {"role": "assistant", "reasoning_content": rsn, "content": "", "tool_calls": [oai_tc]}
+                    )
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tc_id,
+                            "name": "web_search",
+                            "content": snippet if snippet else "(no matching passage found)",
+                        }
+                    )
+                    continue
+                forced_synth = True
+                continue
+
+        # 2. Backward-compatible legacy `<search>...</search>` protocol
         m_search = re.search(r"<search>(.*?)</search>", cnt, flags=re.DOTALL)
         if m_search:
             q_str = " ".join(m_search.group(1).strip().split())
@@ -340,20 +481,14 @@ def run_zero_hardcoding_agent_loop(
 
             if not forced_synth:
                 forced_synth = True
-                act_tag = f"<search>{q_str}</search>"
-                budget_wrap = (
-                    "<tool_response>\n"
-                    "[Search limit reached. Answer the user directly and concisely from the retrieved passages above without emitting <search>.]\n"
-                    "</tool_response>"
-                )
-                messages.append({"role": "assistant", "reasoning_content": rsn, "content": act_tag})
-                messages.append({"role": "user", "content": budget_wrap})
                 continue
 
-        # Strip any residual `<search>...</search>` tag so XML never leaks into graded answer
-        cleaned = re.sub(r"<search>.*?</search>", "", cnt, flags=re.DOTALL).strip()
-        if not cleaned and m_search:
-            # Final non-tool synthesis fallback
+        # Strip any residual `<search>` or `<tool_call>` tag so XML never leaks into graded answer
+        cleaned = re.sub(r"<(?:search|tool_call)>.*?</(?:search|tool_call)>", "", cnt, flags=re.DOTALL).strip()
+        if not cleaned and not forced_synth and (hops_used > 0 or n_calc_calls > 0 or m_search or parsed_tcs):
+            forced_synth = True
+            continue
+        if not cleaned and (m_search or parsed_tcs):
             res2 = _http_post_json(
                 f"{engine_url.rstrip('/')}/v1/chat/completions",
                 {
@@ -361,10 +496,10 @@ def run_zero_hardcoding_agent_loop(
                     + [
                         {
                             "role": "user",
-                            "content": "Provide your best direct final answer now in plain text (do not use <search>).",
+                            "content": "Provide your best direct final answer now in plain text.",
                         }
                     ],
-                    "max_tokens": 256,
+                    "max_tokens": 384,
                     "temperature": 0.0,
                     **tmpl_extra,
                 },
@@ -372,7 +507,7 @@ def run_zero_hardcoding_agent_loop(
             )
             completion_tokens += int((res2.get("usage") or {}).get("completion_tokens") or 0)
             cleaned = re.sub(
-                r"<search>.*?</search>",
+                r"<(?:search|tool_call)>.*?</(?:search|tool_call)>",
                 "",
                 (res2["choices"][0]["message"].get("content") or ""),
                 flags=re.DOTALL,
@@ -661,7 +796,7 @@ def run_industry_benchmark_suite(
                 search_client=search_client,
                 user_prompt=q,
                 max_hops=3,
-                max_tokens_per_hop=640,
+                max_tokens_per_hop=1024,
                 enable_thinking=enable_thinking,
             )
             m = compute_qa_metrics(res["answer"], gold)
@@ -718,7 +853,7 @@ def run_industry_benchmark_suite(
                 search_client=search_client,
                 user_prompt=q,
                 max_hops=4,
-                max_tokens_per_hop=640,
+                max_tokens_per_hop=1024,
                 enable_thinking=enable_thinking,
             )
             m = compute_qa_metrics(res["answer"], gold)
@@ -954,10 +1089,10 @@ def run_industry_benchmark_suite(
                 f"{engine_url.rstrip('/')}/v1/chat/completions",
                 {
                     "messages": [
-                        {"role": "system", "content": format_agent_sys()},
+                        {"role": "system", "content": format_native_agent_sys()},
                         {
                             "role": "user",
-                            "content": f"{q}\nShow concise arithmetic steps using `<<expr = result>>` and end with `#### <final_number>`.",
+                            "content": f"{q}\nShow concise step-by-step arithmetic and end with `#### <final_number>`.",
                         },
                     ],
                     "max_tokens": 768,

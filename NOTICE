@@ -1,13 +1,19 @@
-Inkling-2-Distill-Qwen3.5 (Wave-2 / Wave-3 Release Suite)
-Copyright 2026 Mohammad Ausaf (Inkling-Forge)
+Inkling-2-Distill-Qwen3.5 (Wave-2 / Wave-3 / Wave-4 Release Suite)
+Copyright 2026 Mohammad Ausaf (exp-edge-gpu-compute / inkling-forge)
 
 Licensed under the Apache License, Version 2.0 (the "License").
 
 Third-Party Open-Source Model, Dataset & Runtime Attributions:
 1. Base Student Models (Apache-2.0):
-   - Qwen/Qwen3.5-2B and Qwen/Qwen3.5-0.8B — Copyright Alibaba Cloud / Qwen Team (Apache License 2.0).
-   - Notice of Modification: Language-model linear weights were adapted via Multi-Turn SFT + Dual-Protocol GRPO LoRA fusion and quantized to GGUF (Q4_K_M).
+   - Qwen/Qwen3.5-2B and Qwen/Qwen3.5-0.8B, Copyright Alibaba Cloud / Qwen Team (Apache License 2.0).
+   - Notice of Modification: Language-model linear weights were adapted via masked multi-turn LoRA SFT and on-policy GRPO updates and quantized to GGUF (Q4_K_M).
 2. Teacher Model (Apache-2.0):
-   - thinkingmachines/Inkling-2-Mini (+ DSpark speculative verifier; LA-Quant GGUF via saimcodes/Inkling-2-Mini-LA-Quant-GGUF) — Copyright Thinking Machines Lab (Apache License 2.0).
-3. Seed Function-Calling Prompts & Tool Schemas (CC-BY-4.0):
-   - Wave-3 function-calling seed queries and tool schemas (`wave3_fc_verified.jsonl`) are adapted from `argilla/apigen-function-calling` / `Salesforce/xlam-function-calling-60k` (Liu et al., "APIGen: Automated Pipeline for Generating Verifiable and Diverse Function-Calling Datasets", 2024), licensed under Creative Commons Attribution 4.0 International (CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/). Changes made: 13-gram decontaminated against held-out benchmarks, paired with Hammer-2.1 irrelevance tool-masking schemas, and re-sampled with Thinking Machines Lab's Inkling-2-Mini teacher trajectories.
+   - thinkingmachines/Inkling-2-Mini (+ DSpark speculative verifier; LA-Quant GGUF via saimcodes/Inkling-2-Mini-LA-Quant-GGUF), Copyright Thinking Machines Lab (Apache License 2.0).
+3. Function-Calling Prompts & Tool Schemas (CC-BY-4.0):
+   - Function-calling queries and tool schemas (`wave3_fc_verified.jsonl`, `wave4_v4_verified.jsonl`) are adapted from `argilla/apigen-function-calling` / `Salesforce/xlam-function-calling-60k` (Liu et al., "APIGen: Automated Pipeline for Generating Verifiable and Diverse Function-Calling Datasets", 2024), licensed under Creative Commons Attribution 4.0 International (CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/). Modifications: 13-gram and 8-gram decontaminated against held-out benchmarks and augmented with near-miss and missing-argument irrelevance tool schemas.
+4. Multi-Hop Question Decompositions & Supporting Passages (CC-BY-4.0):
+   - Wave-4 multi-hop atomic search trajectories (`wave4_v4_verified.jsonl`) are adapted from `MuSiQue` (Trivedi et al., "MuSiQue: Multihop Questions via Single-hop Question Composition", TACL 2022, `dgslibisey/MuSiQue`), licensed under Creative Commons Attribution 4.0 International (CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/). Modifications: 13-gram and 8-gram decontaminated against Bamboogle and Google FRAMES and formatted into native OpenAI `web_search` and `calc` multi-turn tool calls.
+5. Verifiable Instruction-Following Replay Prompts (ODC-BY):
+   - Wave-4 instruction-following formatting replay prompts (`wave4_v4_verified.jsonl`) are adapted from `allenai/tulu-3-sft-personas-instruction-following` (Lambert et al., Allen Institute for AI, 2024), licensed under the Open Data Commons Attribution License (ODC-BY 1.0, https://opendatacommons.org/licenses/by/1-0/). Modifications: 13-gram and 8-gram decontaminated against `google/IFEval` and formatted for adaptive empty-think direct generation.
+6. Math, Dialogue & Runtime Libraries (MIT / Apache-2.0):
+   - `openai/gsm8k` train split (MIT License), `HuggingFaceH4/ultrachat_200k` (MIT License), `OpenAssistant/oasst2` (Apache-2.0), `BearSSL` (MIT License), and `ggml-org/llama.cpp` (MIT License).

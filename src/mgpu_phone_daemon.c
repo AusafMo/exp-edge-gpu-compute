@@ -39,18 +39,28 @@ static char            g_active_model[64] = "none";
 static int             g_mali_split = 0;
 static pthread_mutex_t g_proc_mu = PTHREAD_MUTEX_INITIALIZER;
 
-/* Order-invariant content-token signature for multi-hop search deduplication */
+/* Order-invariant content-token signature for multi-hop search deduplication (UTF-8 safe) */
 static void mgpu_query_bag_sig(const char* raw_q, char* sig_out, size_t sig_cap) {
-    char toks[12][32];
+    char toks[12][40];
     int nt = 0;
     size_t i = 0, n = strlen(raw_q);
     while (i < n && nt < 12) {
-        while (i < n && !isalnum((unsigned char)raw_q[i])) i++;
+        while (i < n && !mgpu_is_word_byte((unsigned char)raw_q[i])) i++;
         if (i >= n) break;
-        char w[32];
+        char w[40];
         int wi = 0;
-        while (i < n && (isalnum((unsigned char)raw_q[i]) || raw_q[i] == '-') && wi < 30) {
-            w[wi++] = (char)tolower((unsigned char)raw_q[i++]);
+        while (i < n && wi < 38) {
+            unsigned char c = (unsigned char)raw_q[i];
+            if (mgpu_is_word_byte(c)) {
+                w[wi++] = (c < 0x80U) ? (char)tolower(c) : (char)c;
+                i++;
+            } else if ((c == '-' || c == '&' || c == '\'' || c == '.') &&
+                       (i + 1 < n) && mgpu_is_word_byte((unsigned char)raw_q[i + 1])) {
+                w[wi++] = (char)c;
+                i++;
+            } else {
+                break;
+            }
         }
         w[wi] = '\0';
         if (wi < 2 || mgpu_is_stopword(w)) continue;
@@ -62,7 +72,7 @@ static void mgpu_query_bag_sig(const char* raw_q, char* sig_out, size_t sig_cap)
     }
     /* Insertion-sort tokens alphabetically so word reorderings collapse to one signature */
     for (int a = 1; a < nt; ++a) {
-        char key[32];
+        char key[40];
         snprintf(key, sizeof(key), "%s", toks[a]);
         int b = a - 1;
         while (b >= 0 && strcmp(toks[b], key) > 0) {
@@ -73,7 +83,7 @@ static void mgpu_query_bag_sig(const char* raw_q, char* sig_out, size_t sig_cap)
     }
     size_t off = 0;
     sig_out[0] = '\0';
-    for (int k = 0; k < nt && off + 34 < sig_cap; ++k) {
+    for (int k = 0; k < nt && off + 42 < sig_cap; ++k) {
         off += (size_t)snprintf(sig_out + off, sig_cap - off, "%s%s", (k ? " " : ""), toks[k]);
     }
 }
@@ -897,17 +907,15 @@ static void handle_agent_post(int cfd, const char* body) {
         char date_buf[64];
         strftime(date_buf, sizeof(date_buf), "%A, %B %d, %Y", &tm_now);
 
-        char agent_sys[640];
+        char agent_sys[512];
         snprintf(agent_sys, sizeof(agent_sys),
                  "System Clock: %s.\n"
-                 "You are MGPU-Edge, a compact local assistant and tool orchestrator.\n"
-                 "Tools:\n"
-                 "- Web search: when external or time-sensitive facts are needed, emit `<search>concise neutral query</search>` and wait for `<tool_response>`. If `<tool_response>` lacks a requested detail or names an intermediate entity needing follow-up, emit another `<search>`.\n"
-                 "- Exact 64-bit rational math: write arithmetic expressions as `<<expr = result>>`.\n"
-                 "When no external lookup is needed, reply directly and naturally.",
+                 "You are MGPU-Edge, a compact local assistant.\n"
+                 "Use `web_search` only when external or time-sensitive facts are needed, issuing short atomic entity queries (2-5 words) one hop at a time.\n"
+                 "Use `calc` for exact multi-step arithmetic. When no external lookup is needed, reply directly and follow any user formatting rules strictly.",
                  date_buf);
 
-        size_t mcap = 49152U;
+        size_t mcap = 65536U;
         char* msgs_json = (char*)malloc(mcap);
         char* esc_sys   = (char*)malloc(2048U);
         char* esc_usr   = (char*)malloc(16384U);
@@ -924,18 +932,25 @@ static void handle_agent_post(int cfd, const char* body) {
             size_t rsn_off = 0;
             char seen_sigs[4][240];
             int  n_seen_sigs = 0;
+            int  n_calc_calls = 0;
             int  forced_synth = 0;
             memset(seen_sigs, 0, sizeof(seen_sigs));
             reason_txt[0] = '\0';
             final_ans[0]  = '\0';
 
-            for (int hop = 0; hop < 5; ++hop) {
+            for (int hop = 0; hop < 6; ++hop) {
                 int hit_search_stop = 0;
                 double pp_h = 0.0, tg_h = 0.0;
-                /* Distilled v2 stops natively at `<|im_end|>` after `</search>`, avoiding mid-`<think>` stop collisions */
-                (void)mgpu_local_llm_messages(8081, msgs_json, 640, 0.10, NULL,
-                                              hop_rsn, 8192U, hop_cnt, 8192U,
-                                              &hit_search_stop, &pp_h, &tg_h);
+                char t_name[64] = {0}, t_arg[384] = {0}, t_id[96] = {0};
+                const char* active_tools = forced_synth ? NULL : (do_search ? MGPU_NATIVE_TOOLS_JSON : MGPU_CALC_ONLY_TOOLS_JSON);
+
+                (void)mgpu_local_llm_messages_tools(8081, msgs_json, active_tools,
+                                                    1024, 0.0, NULL,
+                                                    hop_rsn, 8192U, hop_cnt, 8192U,
+                                                    t_name, sizeof(t_name),
+                                                    t_arg, sizeof(t_arg),
+                                                    t_id, sizeof(t_id),
+                                                    &hit_search_stop, &pp_h, &tg_h);
                 if (pp_h > 0) pp_tps = pp_h;
                 if (tg_h > 0) tg_tps = tg_h;
 
@@ -945,15 +960,78 @@ static void handle_agent_post(int cfd, const char* body) {
                                                 (rsn_off > 0 ? "\n" : ""), 2400, hop_rsn);
                 }
 
-                const char* s_open  = strstr(hop_cnt, "<search>");
+                /* 1. Native `calc(expression)` execution via Rechen-Q64 (<1 us, 0 wire bytes) */
+                if (strcmp(t_name, "calc") == 0 && t_arg[0] && n_calc_calls < 4 && !forced_synth) {
+                    n_calc_calls++;
+                    double c_t0 = mgpu_now_ms();
+                    char ebuf[256] = {0}, c_res[128] = {0};
+                    size_t eo = 0, elen = strlen(t_arg);
+                    for (size_t ei = 0; ei < elen && eo + 2 < sizeof(ebuf); ) {
+                        unsigned char c0 = (unsigned char)t_arg[ei];
+                        if (c0 == 0xC3 && ei + 1 < elen && (unsigned char)t_arg[ei + 1] == 0x97) {
+                            ebuf[eo++] = '*'; ei += 2;
+                        } else if (c0 == 0xC3 && ei + 1 < elen && (unsigned char)t_arg[ei + 1] == 0xB7) {
+                            ebuf[eo++] = '/'; ei += 2;
+                        } else if (c0 == 0xE2 && ei + 2 < elen &&
+                                   (unsigned char)t_arg[ei + 1] == 0x88 && (unsigned char)t_arg[ei + 2] == 0x92) {
+                            ebuf[eo++] = '-'; ei += 3;
+                        } else if (c0 == '$' || c0 == ',') {
+                            ei++;
+                        } else {
+                            ebuf[eo++] = (char)c0; ei++;
+                        }
+                    }
+                    ebuf[eo] = '\0';
+                    mgpu_rctx_t rctx;
+                    memset(&rctx, 0, sizeof(rctx));
+                    rctx.p = ebuf;
+                    mgpu_rat_t rv = mgpu_rparse_expr(&rctx);
+                    if (!rctx.err && mgpu_rat_ok(rv)) {
+                        mgpu_rat_format(rv, c_res, sizeof(c_res));
+                    } else {
+                        char tr_tmp[256] = {0};
+                        if (mgpu_eval_program(ebuf, tr_tmp, sizeof(tr_tmp), c_res, sizeof(c_res)) <= 0 || !c_res[0]) {
+                            snprintf(c_res, sizeof(c_res), "error: invalid arithmetic expression");
+                        }
+                    }
+                    double c_ms = mgpu_now_ms() - c_t0;
+                    char esc_e[384], esc_cr[256], esc_ar[8192], esc_id[128], args_raw[512], esc_args[768];
+                    mgpu_json_escape(ebuf, esc_e, sizeof(esc_e));
+                    mgpu_json_escape(c_res, esc_cr, sizeof(esc_cr));
+                    mgpu_json_escape(hop_rsn, esc_ar, sizeof(esc_ar));
+                    mgpu_json_escape(t_id[0] ? t_id : "call_calc", esc_id, sizeof(esc_id));
+                    snprintf(args_raw, sizeof(args_raw), "{\"expression\":\"%s\"}", esc_e);
+                    mgpu_json_escape(args_raw, esc_args, sizeof(esc_args));
+
+                    tj_off += (size_t)snprintf(tools_json + tj_off, 8192U - tj_off,
+                                               "%s{\"type\":\"calc\",\"provider\":\"rechen_q64\",\"query\":\"%s = %s\",\"ms\":%.3f,\"bytes\":0,\"preview\":\"%s\"}",
+                                               (n_tools++ > 0 ? "," : ""), esc_e, esc_cr, c_ms, esc_cr);
+                    if (moff > 2 && moff + strlen(esc_ar) + strlen(esc_args) + strlen(esc_cr) + 256U < mcap) {
+                        moff -= 1;
+                        moff += (size_t)snprintf(msgs_json + moff, mcap - moff,
+                                                 ",{\"role\":\"assistant\",\"reasoning_content\":\"%s\",\"content\":\"\","
+                                                 "\"tool_calls\":[{\"id\":\"%s\",\"type\":\"function\",\"function\":{\"name\":\"calc\",\"arguments\":\"%s\"}}]}"
+                                                 ",{\"role\":\"tool\",\"tool_call_id\":\"%s\",\"name\":\"calc\",\"content\":\"%s\"}]",
+                                                 esc_ar, esc_id, esc_args, esc_id, esc_cr);
+                        continue;
+                    }
+                }
+
+                /* 2. Native `web_search(query)` OR legacy `<search>query</search>` execution */
+                int is_native_search = (strcmp(t_name, "web_search") == 0 && t_arg[0] != '\0');
+                const char* s_open  = (!is_native_search) ? strstr(hop_cnt, "<search>") : NULL;
                 const char* s_close = s_open ? strstr(s_open + 8, "</search>") : NULL;
 
-                if (do_search && s_open && s_close && s_close > s_open + 8) {
-                    char q_raw[240];
-                    size_t qlen = (size_t)(s_close - (s_open + 8));
-                    if (qlen >= sizeof(q_raw)) qlen = sizeof(q_raw) - 1;
-                    memcpy(q_raw, s_open + 8, qlen);
-                    q_raw[qlen] = '\0';
+                if (do_search && (is_native_search || (s_open && s_close && s_close > s_open + 8))) {
+                    char q_raw[280];
+                    if (is_native_search) {
+                        snprintf(q_raw, sizeof(q_raw), "%.*s", 275, t_arg);
+                    } else {
+                        size_t qlen = (size_t)(s_close - (s_open + 8));
+                        if (qlen >= sizeof(q_raw)) qlen = sizeof(q_raw) - 1;
+                        memcpy(q_raw, s_open + 8, qlen);
+                        q_raw[qlen] = '\0';
+                    }
                     char* qs = q_raw;
                     while (*qs == ' ' || *qs == '\n' || *qs == '\r' || *qs == '\t') qs++;
                     size_t qslen = strlen(qs);
@@ -1003,68 +1081,85 @@ static void handle_agent_post(int cfd, const char* body) {
                                 rsn_off += (size_t)snprintf(reason_txt + rsn_off, 8192U - rsn_off, "%s\n", act_tag);
                             }
 
-                            char tool_wrap[2600];
-                            snprintf(tool_wrap, sizeof(tool_wrap),
-                                     "<tool_response>\n%s\n</tool_response>",
-                                     hop_ev[0] ? hop_ev : "(no matching passage found)");
-
-                            mgpu_json_escape(hop_rsn,   esc_ar, 8192U);
-                            mgpu_json_escape(act_tag,   esc_ac, 1024U);
-                            mgpu_json_escape(tool_wrap, esc_tr, 8192U);
-
-                            if (moff > 2 && moff + strlen(esc_ar) + strlen(esc_ac) + strlen(esc_tr) + 160U < mcap) {
-                                moff -= 1;
-                                moff += (size_t)snprintf(msgs_json + moff, mcap - moff,
-                                                         ",{\"role\":\"assistant\",\"reasoning_content\":\"%s\",\"content\":\"%s\"}"
-                                                         ",{\"role\":\"user\",\"content\":\"%s\"}]",
-                                                         esc_ar, esc_ac, esc_tr);
+                            mgpu_json_escape(hop_rsn, esc_ar, 8192U);
+                            if (is_native_search) {
+                                char esc_qs[512], args_raw[640], esc_id[128];
+                                mgpu_json_escape(qs, esc_qs, sizeof(esc_qs));
+                                snprintf(args_raw, sizeof(args_raw), "{\"query\":\"%s\"}", esc_qs);
+                                mgpu_json_escape(args_raw, esc_ac, 1024U);
+                                mgpu_json_escape(hop_ev[0] ? hop_ev : "(no matching passage found)", esc_tr, 8192U);
+                                mgpu_json_escape(t_id[0] ? t_id : "call_search", esc_id, sizeof(esc_id));
+                                if (moff > 2 && moff + strlen(esc_ar) + strlen(esc_ac) + strlen(esc_tr) + 256U < mcap) {
+                                    moff -= 1;
+                                    moff += (size_t)snprintf(msgs_json + moff, mcap - moff,
+                                                             ",{\"role\":\"assistant\",\"reasoning_content\":\"%s\",\"content\":\"\","
+                                                             "\"tool_calls\":[{\"id\":\"%s\",\"type\":\"function\",\"function\":{\"name\":\"web_search\",\"arguments\":\"%s\"}}]}"
+                                                             ",{\"role\":\"tool\",\"tool_call_id\":\"%s\",\"name\":\"web_search\",\"content\":\"%s\"}]",
+                                                             esc_ar, esc_id, esc_ac, esc_id, esc_tr);
+                                }
+                            } else {
+                                char tool_wrap[2600];
+                                snprintf(tool_wrap, sizeof(tool_wrap),
+                                         "<tool_response>\n%s\n</tool_response>",
+                                         hop_ev[0] ? hop_ev : "(no matching passage found)");
+                                mgpu_json_escape(act_tag,   esc_ac, 1024U);
+                                mgpu_json_escape(tool_wrap, esc_tr, 8192U);
+                                if (moff > 2 && moff + strlen(esc_ar) + strlen(esc_ac) + strlen(esc_tr) + 160U < mcap) {
+                                    moff -= 1;
+                                    moff += (size_t)snprintf(msgs_json + moff, mcap - moff,
+                                                             ",{\"role\":\"assistant\",\"reasoning_content\":\"%s\",\"content\":\"%s\"}"
+                                                             ",{\"role\":\"user\",\"content\":\"%s\"}]",
+                                                             esc_ar, esc_ac, esc_tr);
+                                }
                             }
                             free(hop_ev); free(esc_ar); free(esc_ac); free(esc_tr);
                             continue;
                         }
                         free(hop_ev); free(esc_ar); free(esc_ac); free(esc_tr);
                     } else if (!forced_synth) {
-                        /* Search budget exhausted or duplicate query bag: request direct synthesis instead of leaking raw `<search>` */
+                        /* Search budget exhausted or duplicate query bag: disable tools on next turn for clean synthesis */
                         forced_synth = 1;
-                        char act_tag[320];
-                        snprintf(act_tag, sizeof(act_tag), "<search>%s</search>", qs);
-                        char* esc_ar = (char*)malloc(8192U);
-                        char* esc_ac = (char*)malloc(1024U);
-                        char* esc_tr = (char*)malloc(1024U);
-                        if (esc_ar && esc_ac && esc_tr) {
-                            const char* budget_msg =
-                                "<tool_response>\n[Search limit reached. Answer the user directly from the retrieved passages above without emitting <search>.]\n</tool_response>";
-                            mgpu_json_escape(hop_rsn,    esc_ar, 8192U);
-                            mgpu_json_escape(act_tag,    esc_ac, 1024U);
-                            mgpu_json_escape(budget_msg, esc_tr, 1024U);
-                            if (moff > 2 && moff + strlen(esc_ar) + strlen(esc_ac) + strlen(esc_tr) + 160U < mcap) {
-                                moff -= 1;
-                                moff += (size_t)snprintf(msgs_json + moff, mcap - moff,
-                                                         ",{\"role\":\"assistant\",\"reasoning_content\":\"%s\",\"content\":\"%s\"}"
-                                                         ",{\"role\":\"user\",\"content\":\"%s\"}]",
-                                                         esc_ar, esc_ac, esc_tr);
-                                free(esc_ar); free(esc_ac); free(esc_tr);
-                                continue;
-                            }
-                        }
-                        free(esc_ar); free(esc_ac); free(esc_tr);
+                        continue;
                     }
                 }
 
-                /* Final answer turn */
+                /* Final answer turn: strip any residual `<search>...</search>` or `<tool_call>...</tool_call>` anywhere in text */
                 const char* clean_p = strstr(hop_cnt, "</think>");
                 clean_p = clean_p ? (clean_p + 8) : hop_cnt;
-                while (*clean_p == '\n' || *clean_p == '\r' || *clean_p == ' ') clean_p++;
-                /* Never leak a bare `<search>...</search>` XML tag or internal `<think>` into user-facing output */
-                if (strncmp(clean_p, "<search>", 8) == 0) {
-                    const char* after_s = strstr(clean_p, "</search>");
-                    if (after_s) {
-                        clean_p = after_s + 9;
-                        while (*clean_p == '\n' || *clean_p == '\r' || *clean_p == ' ') clean_p++;
+                char* scrubbed = (char*)malloc(8192U);
+                if (scrubbed) {
+                    size_t so = 0;
+                    const char* sp = clean_p;
+                    while (*sp && so + 2 < 8192U) {
+                        if (strncmp(sp, "<tool_call>", 11) == 0) {
+                            const char* cl = strstr(sp + 11, "</tool_call>");
+                            sp = cl ? (cl + 12) : (sp + strlen(sp));
+                            continue;
+                        }
+                        if (strncmp(sp, "<search>", 8) == 0) {
+                            const char* cl = strstr(sp + 8, "</search>");
+                            sp = cl ? (cl + 9) : (sp + strlen(sp));
+                            continue;
+                        }
+                        scrubbed[so++] = *sp++;
                     }
+                    scrubbed[so] = '\0';
+                    const char* trm = scrubbed;
+                    while (*trm == '\n' || *trm == '\r' || *trm == ' ') trm++;
+                    size_t tlen_s = strlen(trm);
+                    while (tlen_s > 0 && (trm[tlen_s - 1] == '\n' || trm[tlen_s - 1] == '\r' || trm[tlen_s - 1] == ' ')) tlen_s--;
+                    if (tlen_s == 0 && !forced_synth && (n_seen_sigs > 0 || n_calc_calls > 0)) {
+                        free(scrubbed);
+                        forced_synth = 1;
+                        continue;
+                    }
+                    if (tlen_s > 0) {
+                        snprintf(final_ans, 8192U, "%.*s", (int)tlen_s, trm);
+                    } else {
+                        snprintf(final_ans, 8192U, "%s", "The retrieved 2.4 KB excerpts did not contain enough information to answer definitively.");
+                    }
+                    free(scrubbed);
                 }
-                snprintf(final_ans, 8192U, "%s",
-                         clean_p[0] ? clean_p : "The retrieved 2.4 KB Wikipedia excerpts did not contain a definitive answer for that query; try switching to Hosted Web mode for live news/index coverage.");
                 if (rsn_off + strlen(final_ans) + 4 < 8192U) {
                     rsn_off += (size_t)snprintf(reason_txt + rsn_off, 8192U - rsn_off, "%s", final_ans);
                 }

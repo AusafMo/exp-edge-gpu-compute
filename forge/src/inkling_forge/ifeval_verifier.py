@@ -24,7 +24,7 @@ def _compare_relation(actual: int, target: int, relation: str) -> bool:
         return actual < target
     if rel in ("at least", "at_least", ">="):
         return actual >= target
-    if rel in ("equal", "exactly", "=="):
+    if rel in ("equal", "equal to", "exactly", "=="):
         return actual == target
     if rel == "at most":
         return actual <= target
@@ -114,7 +114,7 @@ def check_single_instruction(inst_id: str, kwargs: dict[str, Any], response: str
         num_p = int(kw.get("num_paragraphs", 1))
         nth = int(kw.get("nth_paragraph", 1))
         first_word = str(kw.get("first_word", "")).strip().lower()
-        paras = [p.strip() for p in re.split(r"\n\n", response.strip()) if p.strip()]
+        paras = [p.strip() for p in re.split(r"\n\n|\s*\*\*\*\s*", response.strip()) if p.strip()]
         if len(paras) != num_p or nth < 1 or nth > len(paras):
             return False
         words = re.findall(r"\b\w+\b", paras[nth - 1])
@@ -162,7 +162,7 @@ def check_single_instruction(inst_id: str, kwargs: dict[str, Any], response: str
 
     if inst_id == "detectable_format:number_bullet_lists":
         target = int(kw.get("num_bullets", 1))
-        b_star = re.findall(r"^\s*\*[^\*].*$", response, flags=re.MULTILINE)
+        b_star = re.findall(r"^\s*\*\s+.*$", response, flags=re.MULTILINE)
         b_dash = re.findall(r"^\s*-\s+.*$", response, flags=re.MULTILINE)
         return (len(b_star) + len(b_dash)) == target
 

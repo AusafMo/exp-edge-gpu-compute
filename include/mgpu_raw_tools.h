@@ -776,6 +776,50 @@ typedef struct {
     int  weight;
 } mgpu_qterm_t;
 
+/* UTF-8 word-byte test: accepts ASCII alnum and UTF-8 letters while excluding UTF-8 General Punctuation
+ * (`0xE2 0x80 0x80..0xBF`: en/em-dashes, curly quotes, ellipsis) and NBSP (`0xC2 0xA0`). */
+static inline int mgpu_utf8_punct_len(const char* s, size_t rem) {
+    unsigned char b0 = (unsigned char)s[0];
+    if (rem >= 2 && b0 == 0xC2U && (unsigned char)s[1] == 0xA0U) return 2; /* NBSP */
+    if (rem >= 3 && b0 == 0xE2U && (unsigned char)s[1] == 0x80U) {
+        unsigned char b2 = (unsigned char)s[2];
+        if (b2 >= 0x80U && b2 <= 0xBFU) return 3; /* en-dash, em-dash, curly quotes, bullets */
+    }
+    return 0;
+}
+
+static inline int mgpu_is_word_at(const char* s, size_t rem) {
+    if (rem == 0) return 0;
+    unsigned char c = (unsigned char)s[0];
+    if (c < 0x80U) return isalnum(c) != 0;
+    if (mgpu_utf8_punct_len(s, rem) > 0) return 0;
+    return 1;
+}
+
+static inline int mgpu_is_word_byte(unsigned char c) {
+    return isalnum(c) || (c >= 0x80U);
+}
+
+/* Rewind incomplete multi-byte UTF-8 tail so capped buffers never end mid-codepoint */
+static inline int mgpu_trim_utf8_tail(char* buf, int len) {
+    if (len <= 0) { buf[0] = '\0'; return 0; }
+    int k = len - 1;
+    int cont = 0;
+    while (k >= 0 && (((unsigned char)buf[k] & 0xC0U) == 0x80U) && cont < 4) {
+        k--;
+        cont++;
+    }
+    if (k >= 0 && (unsigned char)buf[k] >= 0xC0U) {
+        unsigned char lead = (unsigned char)buf[k];
+        int need = (lead < 0xE0U) ? 2 : ((lead < 0xF0U) ? 3 : 4);
+        if (len - k < need) {
+            len = k;
+        }
+    }
+    buf[len] = '\0';
+    return len;
+}
+
 static int mgpu_distill_query(const char* raw_q,
                               char* full_kw, size_t full_cap,
                               char* core_kw, size_t core_cap,
@@ -784,6 +828,9 @@ static int mgpu_distill_query(const char* raw_q,
     core_kw[0] = '\0';
     size_t foff = 0, coff = 0;
     int nterms = 0;
+    int core_words = 0;
+    int core_has_entity = 0;
+    int entity_locked = 0;
 
     /* Stop before multiple-choice block (`Choices:` or `\nA)` / `\n(A)`) if present */
     const char* qend = strstr(raw_q, "\nChoices:");
@@ -791,40 +838,101 @@ static int mgpu_distill_query(const char* raw_q,
     if (!qend) qend = strstr(raw_q, "\n(A)");
     size_t qmax = qend ? (size_t)(qend - raw_q) : strlen(raw_q);
 
+    /* Detect if input is already a short atomic tool query (<= 4 words, no `?`) so names like
+     * "The Who drummer" or "most top ten hits" do not have critical tokens stripped as stopwords */
+    int raw_word_est = 0, has_qmark = 0;
+    for (size_t k = 0; k < qmax; ++k) {
+        if (raw_q[k] == '?') has_qmark = 1;
+        if ((k == 0 || isspace((unsigned char)raw_q[k - 1])) && !isspace((unsigned char)raw_q[k])) raw_word_est++;
+    }
+    int is_short_atomic = (!has_qmark && raw_word_est <= 4);
+
     size_t i = 0;
+    int raw_tok_idx = 0;
     while (i < qmax) {
-        while (i < qmax && !isalnum((unsigned char)raw_q[i])) i++;
+        while (i < qmax) {
+            int plen = mgpu_utf8_punct_len(raw_q + i, qmax - i);
+            if (plen > 0) { i += (size_t)plen; continue; }
+            if (!mgpu_is_word_at(raw_q + i, qmax - i)) { i++; continue; }
+            break;
+        }
         if (i >= qmax) break;
-        char tok[40];
+        char tok[48];
         int ti = 0;
         int has_upper = 0, has_digit = 0;
-        size_t start_i = i;
-        while (i < qmax && (isalnum((unsigned char)raw_q[i]) || raw_q[i] == '-') && ti < 38) {
-            if (isupper((unsigned char)raw_q[i]) && i > 0) has_upper = 1;
-            if (isdigit((unsigned char)raw_q[i])) has_digit = 1;
-            tok[ti++] = raw_q[i++];
+        while (i < qmax && ti < 38) {
+            int plen = mgpu_utf8_punct_len(raw_q + i, qmax - i);
+            if (plen > 0) break;
+            unsigned char c = (unsigned char)raw_q[i];
+            if (mgpu_is_word_at(raw_q + i, qmax - i)) {
+                if (c < 0x80U && isupper(c)) has_upper = 1;
+                if (c < 0x80U && isdigit(c)) has_digit = 1;
+                /* Recognize Latin-1 UTF-8 uppercase lead (`0xC3 0x80..0x9E`: É, Ö, Ü, Å, Ç) */
+                if (c == 0xC3U && (i + 1 < qmax)) {
+                    unsigned char c2 = (unsigned char)raw_q[i + 1];
+                    if (c2 >= 0x80U && c2 <= 0x9EU) has_upper = 1;
+                }
+                tok[ti++] = (char)c;
+                i++;
+            } else if ((c == '-' || c == '&' || c == '\'' || c == '.') &&
+                       (i + 1 < qmax) && mgpu_is_word_at(raw_q + i + 1, qmax - (i + 1))) {
+                tok[ti++] = (char)c;
+                i++;
+            } else {
+                break;
+            }
         }
-        tok[ti] = '\0';
-        if (start_i > 0 && isupper((unsigned char)tok[0])) has_upper = 1;
+        ti = mgpu_trim_utf8_tail(tok, ti);
+        raw_tok_idx++;
         if (ti < 2 && !has_digit) continue;
-        if (mgpu_is_stopword(tok)) continue;
+        if (is_short_atomic) {
+            if (strcasecmp(tok, "a") == 0 || strcasecmp(tok, "an") == 0 ||
+                (raw_tok_idx == 1 && strcasecmp(tok, "the") == 0 && raw_word_est >= 3)) {
+                continue;
+            }
+        } else if (mgpu_is_stopword(tok)) {
+            continue;
+        }
 
         int w = 1;
-        if (has_digit) w = 9;       /* Years & numbers (2018, 2010, 1977) are ultra-high-precision table needles */
-        else if (has_upper) w = 3;  /* Proper nouns / acronyms (IEEE, Frank, Rosenblatt) */
+        if (has_digit) w = 9;       /* Years & numbers (2018, 2010, 1977) are high-precision BM25 needles */
+        else if (has_upper) w = 3;  /* Proper nouns / acronyms (Jürgen, Émile, Citibank, S&P) */
         else if (ti >= 7) w = 2;
 
         if (nterms < max_terms) {
             snprintf(terms[nterms].word, sizeof(terms[nterms].word), "%s", tok);
+            mgpu_trim_utf8_tail(terms[nterms].word, (int)strlen(terms[nterms].word));
             terms[nterms].weight = w;
             nterms++;
         }
-        if (foff + (size_t)ti + 2 < full_cap && nterms <= 11) {
+        /* Cap MediaWiki boolean-AND query string at 6 content terms to avoid multi-hop query-stuffing 0-hit failure */
+        if (foff + (size_t)ti + 2 < full_cap && nterms <= 6) {
             foff += (size_t)snprintf(full_kw + foff, full_cap - foff, "%s%s", (foff ? " " : ""), tok);
         }
-        if ((nterms <= 3 || (w >= 3 && !has_digit)) && coff + (size_t)ti + 2 < core_cap) {
-            if (!has_digit || coff == 0) {
+        /* Build contiguous proper-noun entity anchor (`core_kw`, max 4 terms), preserving entity numbers ("Apollo 11", "iPhone 16")
+         * and skipping leading lowercase relation nouns ("president United States" -> "United States") when an entity follows. */
+        if (!entity_locked && core_words < 4 && coff + (size_t)ti + 2 < core_cap) {
+            if (has_upper) {
+                if (!core_has_entity && core_words > 0) {
+                    /* Replace leading lowercase relation prefix with the actual capitalized entity span! */
+                    core_kw[0] = '\0';
+                    coff = 0;
+                    core_words = 0;
+                }
                 coff += (size_t)snprintf(core_kw + coff, core_cap - coff, "%s%s", (coff ? " " : ""), tok);
+                core_words++;
+                core_has_entity = 1;
+            } else if (has_digit && core_has_entity && strlen(tok) <= 3) {
+                /* Keep short model/mission numbers attached to proper nouns ("Apollo 11", "World War 2", "iPhone 16") */
+                coff += (size_t)snprintf(core_kw + coff, core_cap - coff, " %s", tok);
+                core_words++;
+                entity_locked = 1;
+            } else if (core_has_entity) {
+                /* Lowercase word or 4-digit year after proper noun locks the entity anchor */
+                entity_locked = 1;
+            } else if (core_words < 2) {
+                coff += (size_t)snprintf(core_kw + coff, core_cap - coff, "%s%s", (coff ? " " : ""), tok);
+                core_words++;
             }
         }
     }
@@ -1186,6 +1294,75 @@ static size_t mgpu_wikitext_to_text(const char* wt, char* out, size_t cap,
             p = end ? (end + 3) : (p + strlen(p));
             continue;
         }
+        /* Normalize MediaWiki date templates (`{{start date and age|1812|6|16}}`, `{{birth-date|...}}`, `{{release date|...}}`) -> `1812-06-16`
+         * while preserving textual/named dates (`{{birth date|June 16, 1812}}`) instead of silently dropping them! */
+        if (p[0] == '{' && p[1] == '{' &&
+            (strncasecmp(p + 2, "start date", 10) == 0 ||
+             strncasecmp(p + 2, "birth date", 10) == 0 ||
+             strncasecmp(p + 2, "birth-date", 10) == 0 ||
+             strncasecmp(p + 2, "death date", 10) == 0 ||
+             strncasecmp(p + 2, "death-date", 10) == 0 ||
+             strncasecmp(p + 2, "release date", 12) == 0 ||
+             strncasecmp(p + 2, "film date", 9) == 0 ||
+             strncasecmp(p + 2, "end date", 8) == 0)) {
+            int nums[3] = {0, 0, 0};
+            int nn = 0;
+            int depth = 1;
+            char raw_inner[96] = {0};
+            size_t ri = 0;
+            int past_name = 0;
+            p += 2;
+            while (*p && depth > 0) {
+                if (p[0] == '{' && p[1] == '{') { depth++; p += 2; continue; }
+                if (p[0] == '}' && p[1] == '}') { depth--; p += 2; continue; }
+                if (*p == '|' && depth == 1) {
+                    past_name = 1;
+                    if (ri > 0 && raw_inner[ri - 1] != ' ' && ri + 2 < sizeof(raw_inner)) raw_inner[ri++] = ' ';
+                    p++;
+                    while (*p == ' ') p++;
+                    /* Skip `df=y` / `mf=yes` flags */
+                    if ((strncasecmp(p, "df=", 3) == 0 || strncasecmp(p, "mf=", 3) == 0)) {
+                        while (*p && *p != '|' && !(p[0] == '}' && p[1] == '}')) p++;
+                        continue;
+                    }
+                    /* Support `year=1812` / `month=6` / `day=16` named params */
+                    if (strncasecmp(p, "year=", 5) == 0 && isdigit((unsigned char)p[5])) p += 5;
+                    else if (strncasecmp(p, "month=", 6) == 0 && isdigit((unsigned char)p[6])) p += 6;
+                    else if (strncasecmp(p, "day=", 4) == 0 && isdigit((unsigned char)p[4])) p += 4;
+                    if (isdigit((unsigned char)*p) && nn < 3) {
+                        int v = 0;
+                        const char* qd = p;
+                        while (isdigit((unsigned char)*qd)) {
+                            if (ri + 2 < sizeof(raw_inner)) raw_inner[ri++] = *qd;
+                            v = v * 10 + (*qd - '0');
+                            qd++;
+                        }
+                        if (*qd == '|' || *qd == '}' || *qd == ' ') {
+                            nums[nn++] = v;
+                            p = qd;
+                            continue;
+                        }
+                    }
+                    continue;
+                }
+                if (past_name && ri + 2 < sizeof(raw_inner)) {
+                    raw_inner[ri++] = *p;
+                }
+                p++;
+            }
+            raw_inner[ri] = '\0';
+            if (nn >= 3 && nums[0] >= 1000 && nums[1] >= 1 && nums[1] <= 12 && nums[2] >= 1 && nums[2] <= 31 && o + 14 < cap) {
+                o += (size_t)snprintf(out + o, cap - o, "%04d-%02d-%02d", nums[0], nums[1], nums[2]);
+                last_sp = 0; last_nl = 0;
+            } else if (nn >= 1 && nums[0] >= 1000 && o + 8 < cap) {
+                o += (size_t)snprintf(out + o, cap - o, "%d", nums[0]);
+                last_sp = 0; last_nl = 0;
+            } else if (raw_inner[0] && o + strlen(raw_inner) + 2 < cap) {
+                o += (size_t)snprintf(out + o, cap - o, "%s", raw_inner);
+                last_sp = 0; last_nl = 0;
+            }
+            continue;
+        }
         /* Skip `{{cite ...}}` / `{{Citation ...}}` URL boilerplate while keeping `<ref>` prose facts! */
         if (p[0] == '{' && p[1] == '{' &&
             (strncasecmp(p + 2, "cite ", 5) == 0 ||
@@ -1342,19 +1519,18 @@ static int mgpu_wiki_search_once(const char* q_enc,
     char* json = (char*)malloc(JSON_CAP);
     if (!json) return 0;
 
-    /* Single-RTT MediaWiki query: fetches top-5 full-article server snippets (`list=search`),
-     * clean untruncated plaintext (`prop=extracts&explaintext=1`), AND Section-0 Infobox structured
-     * fields (`revisions&rvprop=content&rvsection=0`) in ONE single ~600 ms TLS round-trip! */
-    char path[920];
+    /* Single-RTT MediaWiki query with `exchars=65000&exlimit=1` so >245 KB articles (e.g. United States,
+     * India, World War II) never overflow `JSON_CAP` and slice `"search":[...]` off the JSON tail! */
+    char path[960];
     snprintf(path, sizeof(path),
              "/w/api.php?action=query&list=search&srsearch=%s&srlimit=5&srprop=snippet&srinfo=suggestion"
-             "&generator=search&gsrsearch=%s&gsrlimit=1&prop=extracts|revisions&explaintext=1&rvprop=content&rvsection=0&redirects=1&format=json",
+             "&generator=search&gsrsearch=%s&gsrlimit=1&prop=extracts|revisions&exchars=65000&exlimit=1&explaintext=1&rvprop=content&rvsection=0&redirects=1&format=json",
              q_enc, q_enc);
 
     size_t jlen = mgpu_https_get("en.wikipedia.org", path, json, JSON_CAP, 3500);
     if (jlen == 0) { free(json); return 0; }
 
-    /* Automatic MediaWiki CirrusSearch typo-suggestion retry when 0 hits come back */
+    /* Automatic MediaWiki CirrusSearch typo-suggestion retry when 0 hits come back (preserving revisions/infobox!) */
     if (strstr(json, "\"search\":[]") != NULL) {
         const char* sg = strstr(json, "\"suggestion\":\"");
         if (sg) {
@@ -1364,7 +1540,7 @@ static int mgpu_wiki_search_once(const char* q_enc,
                 mgpu_url_encode(sugg_raw, sugg_enc, sizeof(sugg_enc));
                 snprintf(path, sizeof(path),
                          "/w/api.php?action=query&list=search&srsearch=%s&srlimit=5&srprop=snippet"
-                         "&generator=search&gsrsearch=%s&gsrlimit=1&prop=extracts&explaintext=1&redirects=1&format=json",
+                         "&generator=search&gsrsearch=%s&gsrlimit=1&prop=extracts|revisions&exchars=65000&exlimit=1&explaintext=1&rvprop=content&rvsection=0&redirects=1&format=json",
                          sugg_enc, sugg_enc);
                 jlen = mgpu_https_get("en.wikipedia.org", path, json, JSON_CAP, 3500);
                 if (jlen == 0) { free(json); return 0; }
@@ -1410,6 +1586,10 @@ static int mgpu_wiki_search_once(const char* q_enc,
         char* rv_txt = (char*)malloc(65536U);
         if (rv_txt) {
             mgpu_decode_json_str(rv_start, rv_txt, 65536U);
+            if (cited_url_out && cited_url_cap > 8) {
+                char dummy_clean[4096];
+                mgpu_wikitext_to_text(rv_txt, dummy_clean, sizeof(dummy_clean), cited_url_out, cited_url_cap);
+            }
             mgpu_extract_infobox_facts(rv_txt, infobox, sizeof(infobox));
             free(rv_txt);
         }
@@ -1449,7 +1629,7 @@ static int mgpu_wiki_search_once(const char* q_enc,
         char t2_enc[256];
         mgpu_url_encode(titles[1], t2_enc, sizeof(t2_enc));
         snprintf(path, sizeof(path),
-                 "/w/api.php?action=query&prop=extracts|revisions&explaintext=1&rvprop=content&rvsection=0&redirects=1&titles=%s&format=json",
+                 "/w/api.php?action=query&prop=extracts|revisions&exchars=45000&exlimit=1&explaintext=1&rvprop=content&rvsection=0&redirects=1&titles=%s&format=json",
                  t2_enc);
         if (mgpu_https_get("en.wikipedia.org", path, json, JSON_CAP, 2500) > 0) {
             char ib2[360] = {0};
@@ -1542,40 +1722,35 @@ static void mgpu_append_dedup_wiki(char* dst, size_t dst_cap, const char* extra)
 
 static void* mgpu_wiki_thread(void* arg) {
     mgpu_wiki_job_t* job = (mgpu_wiki_job_t*)arg;
-    /* MediaWiki CirrusSearch enforces strict boolean AND across all query words, which starves
-     * primary entity articles on 5+ word multi-attribute queries (e.g. `<entity> <attr1> <attr2>`).
-     * Query the core 3-term `fallback_enc` entity first (~1.3 KB) and append deduplicated hits
-     * from `query_enc` so zero bytes are wasted repeating the same `[Wikipedia: Title]` twice. */
-    if (job->fallback_enc[0] != '\0' &&
-        strcmp(job->fallback_enc, job->query_enc) != 0) {
-        mgpu_wiki_search_once(job->fallback_enc, job->terms, job->nterms,
-                              job->result, 2050U,
-                              job->cited_url, sizeof(job->cited_url));
-        if (strlen(job->result) + 400 < sizeof(job->result)) {
+    /* Balanced two-stage MediaWiki retrieval:
+     *   1. Query `query_enc` (<= 6 content terms) first (~1.35 KB) so disambiguated multi-term
+     *      queries (e.g. `Sound Music company S&P 500` -> `Best Buy`) surface on Hit #1.
+     *   2. When `fallback_enc` (contiguous leading proper-noun entity anchor, e.g. `Operation Torch`
+     *      or `Jürgen Warnke`) differs, either recover from 0-hit boolean-AND queries with the full
+     *      2.4 KB budget or append deduplicated primary-entity context (~1.05 KB) so stuffed Hop-1
+     *      queries never starve the anchor article. */
+    int has_distinct_anchor = (job->fallback_enc[0] != '\0' &&
+                               strcmp(job->fallback_enc, job->query_enc) != 0);
+    size_t primary_cap = has_distinct_anchor ? 1450U : sizeof(job->result);
+    int hits = mgpu_wiki_search_once(job->query_enc, job->terms, job->nterms,
+                                     job->result, primary_cap,
+                                     job->cited_url, sizeof(job->cited_url));
+    if (has_distinct_anchor) {
+        if (hits == 0 || job->result[0] == '\0') {
+            mgpu_wiki_search_once(job->fallback_enc, job->terms, job->nterms,
+                                  job->result, sizeof(job->result),
+                                  job->cited_url, sizeof(job->cited_url));
+        } else if (strlen(job->result) + 350 < sizeof(job->result)) {
             char* extra = (char*)malloc(2048U);
             if (extra) {
                 extra[0] = '\0';
-                mgpu_wiki_search_once(job->query_enc, job->terms, job->nterms,
-                                      extra, 1800U,
+                mgpu_wiki_search_once(job->fallback_enc, job->terms, job->nterms,
+                                      extra, 1200U,
                                       job->cited_url[0] ? NULL : job->cited_url,
                                       job->cited_url[0] ? 0 : sizeof(job->cited_url));
                 mgpu_append_dedup_wiki(job->result, sizeof(job->result), extra);
                 free(extra);
             }
-        }
-        return NULL;
-    }
-    int hits = mgpu_wiki_search_once(job->query_enc, job->terms, job->nterms,
-                                     job->result, sizeof(job->result),
-                                     job->cited_url, sizeof(job->cited_url));
-    if (hits <= 1 && job->fallback_enc[0] != '\0' &&
-        strcmp(job->fallback_enc, job->query_enc) != 0) {
-        size_t cur = strlen(job->result);
-        if (cur + 600 < sizeof(job->result)) {
-            mgpu_wiki_search_once(job->fallback_enc, job->terms, job->nterms,
-                                  job->result + cur, sizeof(job->result) - cur,
-                                  job->cited_url[0] ? NULL : job->cited_url,
-                                  job->cited_url[0] ? 0 : sizeof(job->cited_url));
         }
     }
     return NULL;
@@ -2024,20 +2199,42 @@ static inline int mgpu_local_llm_route_fast(int engine_port,
     return content_out[0] ? 0 : -1;
 }
 
-/* Multi-turn OpenAI `/v1/chat/completions` client preserving native `Qwen3.5` `reasoning_content`
- * across `<search>...</search>` -> `<tool_response>...</tool_response>` agentic loops. */
-static inline int mgpu_local_llm_messages(int engine_port,
-                                          const char* messages_json,
-                                          int max_tokens,
-                                          double temp,
-                                          const char* search_stop,
-                                          char* reasoning_out, size_t reasoning_cap,
-                                          char* content_out, size_t content_cap,
-                                          int* hit_stop_out,
-                                          double* prefill_tps_out,
-                                          double* decode_tps_out) {
+/* Canonical OpenAI JSON-Schema definitions for Qwen3.5 native `<tools>` / `<tool_call>` routing */
+#define MGPU_NATIVE_TOOLS_JSON \
+    "[{\"type\":\"function\",\"function\":{\"name\":\"web_search\"," \
+    "\"description\":\"Search Wikipedia and live web snippets (<=2.4 KB micro-packet) for external, entity-specific, or time-sensitive facts. Issue short atomic entity queries (2-5 words).\"," \
+    "\"parameters\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\",\"description\":\"Concise neutral entity or topic search query (2-5 words).\"}},\"required\":[\"query\"]}}}," \
+    "{\"type\":\"function\",\"function\":{\"name\":\"calc\"," \
+    "\"description\":\"Evaluate an exact 64-bit rational arithmetic expression (+, -, *, /, parentheses).\"," \
+    "\"parameters\":{\"type\":\"object\",\"properties\":{\"expression\":{\"type\":\"string\",\"description\":\"Arithmetic expression such as (1812 - 1776) / 4.\"}},\"required\":[\"expression\"]}}}]"
+
+#define MGPU_CALC_ONLY_TOOLS_JSON \
+    "[{\"type\":\"function\",\"function\":{\"name\":\"calc\"," \
+    "\"description\":\"Evaluate an exact 64-bit rational arithmetic expression (+, -, *, /, parentheses).\"," \
+    "\"parameters\":{\"type\":\"object\",\"properties\":{\"expression\":{\"type\":\"string\",\"description\":\"Arithmetic expression such as (1812 - 1776) / 4.\"}},\"required\":[\"expression\"]}}}]"
+
+/* Multi-turn OpenAI `/v1/chat/completions` client supporting BOTH native `Qwen3.5` OpenAI `tools` / `tool_calls`
+ * AND legacy `<search>...</search>` loops while preserving `reasoning_content`. */
+static inline int mgpu_local_llm_messages_tools(int engine_port,
+                                                const char* messages_json,
+                                                const char* tools_json_schema,
+                                                int max_tokens,
+                                                double temp,
+                                                const char* search_stop,
+                                                char* reasoning_out, size_t reasoning_cap,
+                                                char* content_out, size_t content_cap,
+                                                char* tool_name_out, size_t tname_cap,
+                                                char* tool_arg_out, size_t targ_cap,
+                                                char* tool_id_out, size_t tid_cap,
+                                                int* hit_stop_out,
+                                                double* prefill_tps_out,
+                                                double* decode_tps_out) {
+    static unsigned int s_tc_seq = 0;
     if (reasoning_out && reasoning_cap > 0) reasoning_out[0] = '\0';
     if (content_out && content_cap > 0)     content_out[0] = '\0';
+    if (tool_name_out && tname_cap > 0)     tool_name_out[0] = '\0';
+    if (tool_arg_out && targ_cap > 0)       tool_arg_out[0] = '\0';
+    if (tool_id_out && tid_cap > 0)         tool_id_out[0] = '\0';
     if (hit_stop_out)    *hit_stop_out = 0;
     if (prefill_tps_out) *prefill_tps_out = 0.0;
     if (decode_tps_out)  *decode_tps_out = 0.0;
@@ -2047,11 +2244,13 @@ static inline int mgpu_local_llm_messages(int engine_port,
     struct timeval tv = { .tv_sec = 90, .tv_usec = 0 };
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 
+    const size_t RESP_CAP = 131072U;
     size_t mlen = strlen(messages_json);
-    size_t bcap = mlen + 1024U;
+    size_t tlen = (tools_json_schema && tools_json_schema[0]) ? strlen(tools_json_schema) : 0U;
+    size_t bcap = mlen + tlen + 1280U;
     char* body     = (char*)malloc(bcap);
-    char* resp_raw = (char*)malloc(49152U);
-    char* resp_b   = (char*)malloc(49152U);
+    char* resp_raw = (char*)malloc(RESP_CAP);
+    char* resp_b   = (char*)malloc(RESP_CAP);
     if (!body || !resp_raw || !resp_b) {
         free(body); free(resp_raw); free(resp_b);
         close(fd);
@@ -2067,12 +2266,22 @@ static inline int mgpu_local_llm_messages(int engine_port,
         snprintf(stop_json, sizeof(stop_json), "[]");
     }
 
-    int blen = snprintf(body, bcap,
+    /* Omit `repeat_penalty` / `top_p` under greedy `temp == 0` so C11 argmax logits match Python `bench_industry.py` 1:1 */
+    const char* samp_tail = (temp > 0.01) ? ",\"top_p\":0.9,\"repeat_penalty\":1.05" : "";
+    int blen;
+    if (tlen > 0) {
+        blen = snprintf(body, bcap,
+                        "{\"messages\":%s,\"tools\":%s,"
+                        "\"stream\":false,\"max_tokens\":%d,\"temperature\":%.2f,"
+                        "\"stop\":%s%s}",
+                        messages_json, tools_json_schema, max_tokens, temp, stop_json, samp_tail);
+    } else {
+        blen = snprintf(body, bcap,
                         "{\"messages\":%s,"
                         "\"stream\":false,\"max_tokens\":%d,\"temperature\":%.2f,"
-                        "\"stop\":%s,"
-                        "\"top_p\":0.9,\"repeat_penalty\":1.10}",
-                        messages_json, max_tokens, temp, stop_json);
+                        "\"stop\":%s%s}",
+                        messages_json, max_tokens, temp, stop_json, samp_tail);
+    }
 
     char hdr[512];
     int hlen = snprintf(hdr, sizeof(hdr),
@@ -2092,15 +2301,15 @@ static inline int mgpu_local_llm_messages(int engine_port,
     }
 
     size_t total = 0;
-    while (total < 49144U) {
-        ssize_t r = read(fd, resp_raw + total, 49144U - total);
+    while (total < RESP_CAP - 8U) {
+        ssize_t r = read(fd, resp_raw + total, (RESP_CAP - 8U) - total);
         if (r < 0 && errno == EINTR) continue;
         if (r <= 0) break;
         total += (size_t)r;
     }
     close(fd);
 
-    size_t rblen = mgpu_extract_http_body(resp_raw, total, resp_b, 49152U);
+    size_t rblen = mgpu_extract_http_body(resp_raw, total, resp_b, RESP_CAP);
     int rc = -1;
     if (rblen > 0) {
         const char* rk = strstr(resp_b, "\"reasoning_content\":\"");
@@ -2112,6 +2321,106 @@ static inline int mgpu_local_llm_messages(int engine_port,
         if (ck && content_out && content_cap > 0) {
             mgpu_decode_json_str(ck + 11, content_out, content_cap);
             rc = 0;
+        }
+        /* Parse OpenAI structured `"tool_calls":[{...}]`, bounding all lookups strictly within the array */
+        const char* tck = strstr(resp_b, "\"tool_calls\":");
+        if (tck && tool_name_out && tname_cap > 0) {
+            const char* arr = tck + 13;
+            while (*arr == ' ' || *arr == '\t' || *arr == '\n') arr++;
+            if (*arr == '[' && arr[1] != ']') {
+                /* Locate matching closing `]` of `tool_calls` array respecting JSON string escapes */
+                int bdepth = 1, in_str = 0;
+                const char* p_end = arr + 1;
+                while (*p_end && bdepth > 0) {
+                    if (in_str) {
+                        if (*p_end == '\\' && p_end[1]) { p_end += 2; continue; }
+                        if (*p_end == '"') in_str = 0;
+                    } else {
+                        if (*p_end == '"') in_str = 1;
+                        else if (*p_end == '[') bdepth++;
+                        else if (*p_end == ']') { bdepth--; if (bdepth == 0) break; }
+                    }
+                    p_end++;
+                }
+                const char* fnk = strstr(arr, "\"function\":");
+                if (fnk && fnk < p_end) {
+                    const char* nk = strstr(fnk, "\"name\":");
+                    if (nk && nk < p_end) {
+                        const char* nq = strchr(nk + 7, '"');
+                        if (nq && nq < p_end) {
+                            mgpu_decode_json_str(nq + 1, tool_name_out, tname_cap);
+                            rc = 0;
+                        }
+                    }
+                    const char* ak = strstr(fnk, "\"arguments\":");
+                    if (ak && ak < p_end && tool_arg_out && targ_cap > 0) {
+                        const char* av = ak + 12;
+                        while (av < p_end && (*av == ' ' || *av == '\t')) av++;
+                        char args_json[1024] = {0};
+                        if (*av == '"') {
+                            mgpu_decode_json_str(av + 1, args_json, sizeof(args_json));
+                        } else if (*av == '{') {
+                            size_t olen = (size_t)(p_end - av);
+                            if (olen >= sizeof(args_json)) olen = sizeof(args_json) - 1;
+                            memcpy(args_json, av, olen);
+                            args_json[olen] = '\0';
+                        }
+                        const char* want_key = (strcmp(tool_name_out, "calc") == 0) ? "\"expression\"" : "\"query\"";
+                        const char* qk = strstr(args_json, want_key);
+                        if (!qk) qk = strstr(args_json, "\"query\"");
+                        if (!qk) qk = strstr(args_json, "\"expression\"");
+                        if (qk) {
+                            const char* col = strchr(qk, ':');
+                            const char* q1 = col ? strchr(col, '"') : NULL;
+                            if (q1) mgpu_decode_json_str(q1 + 1, tool_arg_out, targ_cap);
+                        }
+                    }
+                }
+                const char* idk = strstr(arr, "\"id\":");
+                if (idk && idk < p_end && tool_id_out && tid_cap > 0) {
+                    const char* iq = strchr(idk + 5, '"');
+                    if (iq && iq < p_end) mgpu_decode_json_str(iq + 1, tool_id_out, tid_cap);
+                }
+                if (tool_id_out && tid_cap > 0 && tool_id_out[0] == '\0') {
+                    snprintf(tool_id_out, tid_cap, "call_mgpu_%u", __atomic_add_fetch(&s_tc_seq, 1U, __ATOMIC_RELAXED));
+                }
+            }
+        }
+        /* Fallback: parse raw Qwen3.5 `<tool_call><function=NAME><parameter=K>V</parameter>...</tool_call>` after `</think>` */
+        if (tool_name_out && tname_cap > 0 && (tool_name_out[0] == '\0' || (tool_arg_out && tool_arg_out[0] == '\0')) &&
+            content_out && content_out[0]) {
+            const char* after_th = strstr(content_out, "</think>");
+            const char* scan_src = after_th ? (after_th + 8) : content_out;
+            const char* xtc = strstr(scan_src, "<tool_call>");
+            const char* xtc_cl = xtc ? strstr(xtc + 11, "</tool_call>") : NULL;
+            const char* xfn = (xtc && xtc_cl) ? strstr(xtc, "<function=") : NULL;
+            if (xfn && xfn < xtc_cl) {
+                xfn += 10;
+                const char* fn_gt = strchr(xfn, '>');
+                if (fn_gt && fn_gt < xtc_cl && (size_t)(fn_gt - xfn) < tname_cap) {
+                    size_t fnl = (size_t)(fn_gt - xfn);
+                    memcpy(tool_name_out, xfn, fnl);
+                    tool_name_out[fnl] = '\0';
+                    const char* want_p = (strcmp(tool_name_out, "calc") == 0) ? "<parameter=expression>" : "<parameter=query>";
+                    const char* xp = strstr(fn_gt, want_p);
+                    if (!xp || xp >= xtc_cl) xp = strstr(fn_gt, "<parameter=");
+                    const char* xp_gt = (xp && xp < xtc_cl) ? strchr(xp, '>') : NULL;
+                    const char* xp_cl = (xp_gt && xp_gt < xtc_cl) ? strstr(xp_gt + 1, "</parameter>") : NULL;
+                    if (xp_gt && xp_cl && xp_cl < xtc_cl && tool_arg_out && targ_cap > 0) {
+                        const char* vs = xp_gt + 1;
+                        while (vs < xp_cl && (*vs == '\n' || *vs == '\r' || *vs == ' ')) vs++;
+                        const char* ve = xp_cl;
+                        while (ve > vs && (ve[-1] == '\n' || ve[-1] == '\r' || ve[-1] == ' ')) ve--;
+                        size_t vl = (size_t)(ve - vs);
+                        if (vl >= targ_cap) vl = targ_cap - 1;
+                        memcpy(tool_arg_out, vs, vl);
+                        tool_arg_out[vl] = '\0';
+                    }
+                    if (tool_id_out && tid_cap > 0 && tool_id_out[0] == '\0') {
+                        snprintf(tool_id_out, tid_cap, "call_mgpu_xml_%u", __atomic_add_fetch(&s_tc_seq, 1U, __ATOMIC_RELAXED));
+                    }
+                }
+            }
         }
         const char* pk = strstr(resp_b, "\"prompt_per_second\":");
         if (pk && prefill_tps_out) *prefill_tps_out = strtod(pk + 20, NULL);
@@ -2127,6 +2436,24 @@ static inline int mgpu_local_llm_messages(int engine_port,
 
     free(body); free(resp_raw); free(resp_b);
     return rc;
+}
+
+static inline int mgpu_local_llm_messages(int engine_port,
+                                          const char* messages_json,
+                                          int max_tokens,
+                                          double temp,
+                                          const char* search_stop,
+                                          char* reasoning_out, size_t reasoning_cap,
+                                          char* content_out, size_t content_cap,
+                                          int* hit_stop_out,
+                                          double* prefill_tps_out,
+                                          double* decode_tps_out) {
+    return mgpu_local_llm_messages_tools(engine_port, messages_json, NULL,
+                                         max_tokens, temp, search_stop,
+                                         reasoning_out, reasoning_cap,
+                                         content_out, content_cap,
+                                         NULL, 0, NULL, 0, NULL, 0,
+                                         hit_stop_out, prefill_tps_out, decode_tps_out);
 }
 
 static inline int mgpu_local_llm_chat(int engine_port,

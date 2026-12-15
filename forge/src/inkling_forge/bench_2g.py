@@ -112,13 +112,6 @@ def eval_rational_and_grade_gsm8k(pred: str, gold: str) -> tuple[bool, str, int]
     m_hash = re.findall(r"####\s*([\-+]?\d+(?:,\d{3})*(?:\.\d+)?)", after)
     if m_hash:
         pred_num = m_hash[-1].replace(",", "")
-        # If the final step bracket computed exact arithmetic, trust C-Rational FPU output if model made last-token typo
-        if verified_vals and len(m_hash) == 1:
-            try:
-                if abs(float(verified_vals[-1]) - float(pred_num)) > 0 and str(pred_num) not in expr:
-                    pass
-            except Exception:
-                pass
     elif verified_vals:
         pred_num = verified_vals[-1]
     else:

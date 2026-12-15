@@ -280,6 +280,58 @@ class TestInklingForge(unittest.TestCase):
         self.assertIn("<tool_call>", trained_txt)
         self.assertIn("<function=UNIQUE_TOOL_GAMMA>", trained_txt)
 
+    def test_wave4_unified_native_tools_and_adaptive_empty_think(self) -> None:
+        from transformers import AutoTokenizer
+        from inkling_forge.bench_industry import (
+            MGPU_NATIVE_TOOLS,
+            _eval_rechen_expr_str,
+            format_native_agent_sys,
+        )
+        from inkling_forge.multiturn import encode_multiturn_qwen35
+
+        self.assertEqual(_eval_rechen_expr_str("(1960 - 1812) / 4"), "37")
+        tok = AutoTokenizer.from_pretrained("Qwen/Qwen3.5-2B", local_files_only=True, trust_remote_code=True)
+
+        # 1. Verify multi-hop `role="tool"` loss masking with `MGPU_NATIVE_TOOLS` (`web_search` + `calc`)
+        msgs_mh = [
+            {"role": "system", "content": format_native_agent_sys()},
+            {"role": "user", "content": "UNIQUE_V4_PROMPT_OMEGA"},
+            {
+                "role": "assistant",
+                "reasoning_content": "Look up Citibank founding year.",
+                "content": "",
+                "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "web_search", "arguments": {"query": "Citibank"}}}],
+            },
+            {"role": "tool", "tool_call_id": "c1", "name": "web_search", "content": "UNIQUE_V4_WIKI_PACKET_1812"},
+            {
+                "role": "assistant",
+                "reasoning_content": "Compute 2026 - 1812.",
+                "content": "",
+                "tool_calls": [{"id": "c2", "type": "function", "function": {"name": "calc", "arguments": {"expression": "2026 - 1812"}}}],
+            },
+            {"role": "tool", "tool_call_id": "c2", "name": "calc", "content": "214"},
+            {"role": "assistant", "reasoning_content": "Answer 214.", "content": "214 years."},
+        ]
+        enc_mh = encode_multiturn_qwen35(tok, msgs_mh, tools=MGPU_NATIVE_TOOLS)
+        self.assertIsNotNone(enc_mh)
+        tr_mh = tok.decode([tid for tid, lbl in zip(enc_mh["input_ids"], enc_mh["labels"]) if lbl != -100])
+        self.assertNotIn("UNIQUE_V4_PROMPT_OMEGA", tr_mh)
+        self.assertNotIn("UNIQUE_V4_WIKI_PACKET_1812", tr_mh)
+        self.assertIn("<function=web_search>", tr_mh)
+        self.assertIn("<function=calc>", tr_mh)
+        self.assertIn("214 years.", tr_mh)
+
+        # 2. Verify adaptive empty-think (`reasoning_content=""`) trains immediate `</think>` closure
+        msgs_fast = [
+            {"role": "user", "content": "Write two words in lowercase without commas"},
+            {"role": "assistant", "reasoning_content": "", "content": "quiet river"},
+        ]
+        enc_fast = encode_multiturn_qwen35(tok, msgs_fast, tools=None)
+        self.assertIsNotNone(enc_fast)
+        tr_fast = tok.decode([tid for tid, lbl in zip(enc_fast["input_ids"], enc_fast["labels"]) if lbl != -100])
+        self.assertTrue(tr_fast.lstrip().startswith("</think>"))
+        self.assertIn("quiet river", tr_fast)
+
 
 if __name__ == "__main__":
     unittest.main()

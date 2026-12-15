@@ -810,6 +810,34 @@ def sample_and_verify_multiturn_dataset(
     return stats
 
 
+def _normalize_messages_for_template(messages: list[dict]) -> list[dict]:
+    """Ensures `tool_calls[*].function.arguments` is always a mapping (`dict`) for HF Jinja templates."""
+    normed: list[dict] = []
+    for m in messages:
+        if "tool_calls" in m and isinstance(m["tool_calls"], list):
+            m_copy = dict(m)
+            tcs_new = []
+            for tc in m["tool_calls"]:
+                tc_c = dict(tc)
+                fn_c = dict(tc_c.get("function") or {})
+                args = fn_c.get("arguments")
+                if isinstance(args, str):
+                    try:
+                        args = json.loads(args)
+                    except Exception:
+                        args = {}
+                if not isinstance(args, dict):
+                    args = {}
+                fn_c["arguments"] = args
+                tc_c["function"] = fn_c
+                tcs_new.append(tc_c)
+            m_copy["tool_calls"] = tcs_new
+            normed.append(m_copy)
+        else:
+            normed.append(m)
+    return normed
+
+
 def encode_multiturn_qwen35(
     tokenizer,
     messages: list[dict],
@@ -818,48 +846,67 @@ def encode_multiturn_qwen35(
 ) -> dict | None:
     """
     Tokenizes a multi-turn `Qwen3.5` agentic conversation (`1`, `2`, or `3` assistant hops,
-    with optional native OpenAI `tools` JSON-Schema definitions) with token-level loss masking:
+    with optional native OpenAI `tools` JSON-Schema definitions) using **segment-delta tokenization**
+    so BPE never merges trailing prompt `\\n` (`198`) with leading completion `\\n` (`198`) into `271` (`\\n\\n`)
+    across the `<|im_start|>assistant\\n<think>\\n` generation boundary:
       - `labels = -100` on `system` (including `<tools>...</tools>`), `user`,
         every `<tool_response>...</tool_response>`, and `<|im_start|>assistant\\n<think>\\n` headers.
-      - `labels = token_id` on `<reasoning_content>\\n</think>\\n\\n<content_or_tool_call><|im_end|>`
-        across EVERY assistant turn in the trajectory.
+      - `labels = token_id` on `\\n</think>\\n\\n<content>` (when `reasoning_content == ""`) or
+        `<reasoning_content>\\n</think>\\n\\n<content_or_tool_call><|im_end|>` across every assistant turn.
     """
+    norm_msgs = _normalize_messages_for_template(messages)
     tpl_kwargs = {"tools": tools} if tools else {}
     full_str = tokenizer.apply_chat_template(
-        messages, tokenize=False, add_generation_prompt=False, enable_thinking=True, **tpl_kwargs
+        norm_msgs, tokenize=False, add_generation_prompt=False, enable_thinking=True, **tpl_kwargs
     )
-    full_ids = tokenizer(full_str, add_special_tokens=False)["input_ids"]
-    labels = [-100] * len(full_ids)
 
+    input_ids: list[int] = []
+    labels: list[int] = []
+    prev_end = 0
     trained_tokens = 0
-    for idx, msg in enumerate(messages):
+
+    for idx, msg in enumerate(norm_msgs):
         if msg["role"] != "assistant":
             continue
         pref_str = tokenizer.apply_chat_template(
-            messages[:idx], tokenize=False, add_generation_prompt=True, enable_thinking=True, **tpl_kwargs
+            norm_msgs[:idx], tokenize=False, add_generation_prompt=True, enable_thinking=True, **tpl_kwargs
         )
         upto_str = tokenizer.apply_chat_template(
-            messages[: idx + 1], tokenize=False, add_generation_prompt=False, enable_thinking=True, **tpl_kwargs
+            norm_msgs[: idx + 1], tokenize=False, add_generation_prompt=False, enable_thinking=True, **tpl_kwargs
         )
-        if not (full_str.startswith(upto_str) and upto_str.startswith(pref_str)):
+        if not (full_str.startswith(upto_str) and upto_str.startswith(pref_str) and len(pref_str) >= prev_end):
             return None
-        s_tok = len(tokenizer(pref_str, add_special_tokens=False)["input_ids"])
-        e_tok = len(tokenizer(upto_str, add_special_tokens=False)["input_ids"])
-        e_tok = min(e_tok, len(full_ids))
-        for pos in range(s_tok, e_tok):
-            labels[pos] = full_ids[pos]
-            trained_tokens += 1
 
-    if len(full_ids) > max_length:
-        full_ids = full_ids[:max_length]
+        pref_delta = pref_str[prev_end:]
+        gen_delta = upto_str[len(pref_str) :]
+
+        if pref_delta:
+            p_ids = tokenizer(pref_delta, add_special_tokens=False)["input_ids"]
+            input_ids.extend(p_ids)
+            labels.extend([-100] * len(p_ids))
+        if gen_delta:
+            g_ids = tokenizer(gen_delta, add_special_tokens=False)["input_ids"]
+            input_ids.extend(g_ids)
+            labels.extend(g_ids)
+            trained_tokens += len(g_ids)
+
+        prev_end = len(upto_str)
+
+    if prev_end < len(full_str):
+        tail_ids = tokenizer(full_str[prev_end:], add_special_tokens=False)["input_ids"]
+        input_ids.extend(tail_ids)
+        labels.extend([-100] * len(tail_ids))
+
+    if len(input_ids) > max_length:
+        input_ids = input_ids[:max_length]
         labels = labels[:max_length]
         trained_tokens = sum(1 for x in labels if x != -100)
 
-    if trained_tokens < 6:
+    if trained_tokens < 4:
         return None
 
     return {
-        "input_ids": full_ids,
-        "attention_mask": [1] * len(full_ids),
+        "input_ids": input_ids,
+        "attention_mask": [1] * len(input_ids),
         "labels": labels,
     }
