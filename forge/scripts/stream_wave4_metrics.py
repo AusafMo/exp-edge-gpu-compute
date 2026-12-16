@@ -54,6 +54,9 @@ def main() -> None:
     ap.add_argument("--cost-per-hr", type=float, default=0.72)
     ap.add_argument("--interval", type=float, default=25.0)
     ap.add_argument("--repo-root", type=Path, default=Path.cwd())
+    ap.add_argument("--master-log", default="/workspace/wave4_master.log")
+    ap.add_argument("--script-match", default="[r]emote_wave4_run.sh")
+    ap.add_argument("--done-token", default="WAVE4_ALL_COMPLETE")
     args = ap.parse_args()
 
     api_key = _load_rp_key()
@@ -63,17 +66,18 @@ def main() -> None:
     run_dir1.mkdir(parents=True, exist_ok=True)
     local_log0 = run_dir0 / "mlx_train.log"
     local_log1 = run_dir1 / "remote_wave1_final.log"
+    local_log4 = args.repo_root / "forge" / "runs" / "wave4_remote_metrics.log"
 
     t_start = time.time()
     last_printed_line = ""
-    print(f"[Wave4-Monitor] Streaming Pod {args.pod_id} (${args.cost_per_hr:.2f}/hr) -> Mission Control (:8787)...", flush=True)
+    print(f"[Pod-Monitor] Streaming Pod {args.pod_id} (${args.cost_per_hr:.2f}/hr) -> Mission Control (:8787)...", flush=True)
 
     probe_cmd = (
         "nvidia-smi --query-gpu=utilization.gpu,memory.used,temperature.gpu --format=csv,noheader,nounits 2>/dev/null || echo '0, 0, 0'; "
         "echo '---SPLIT1---'; "
-        "pgrep -f '[r]emote_wave4_run.sh' >/dev/null 2>&1 && echo 'ALIVE' || echo 'EXITED'; "
+        f"pgrep -f '{args.script_match}' >/dev/null 2>&1 && echo 'ALIVE' || echo 'EXITED'; "
         "echo '---SPLIT2---'; "
-        "tail -n 180 /workspace/wave4_master.log 2>/dev/null || true"
+        f"tail -n 180 {args.master_log} 2>/dev/null || true"
     )
 
     consecutive_errs = 0
@@ -109,6 +113,7 @@ def main() -> None:
             payload_txt = hdr + log_txt.lstrip()
             local_log0.write_text(payload_txt, encoding="utf-8")
             local_log1.write_text(payload_txt, encoding="utf-8")
+            local_log4.write_text(payload_txt, encoding="utf-8")
 
             interesting = [
                 ln.strip()
@@ -117,6 +122,8 @@ def main() -> None:
                     k in ln
                     for k in (
                         "[Wave4 ",
+                        "[Wave5 ",
+                        "[Wave5-Synth",
                         "[Build]",
                         "Iter ",
                         "[GGUF]",
@@ -124,7 +131,7 @@ def main() -> None:
                         "DONE:",
                         "[QualityGate]",
                         "[HF-10Gbps]",
-                        "WAVE4_ALL_COMPLETE",
+                        args.done_token,
                         "Traceback",
                         "Error",
                     )
@@ -137,12 +144,12 @@ def main() -> None:
                     flush=True,
                 )
 
-            if "WAVE4_ALL_COMPLETE" in log_txt:
-                print(f"[Wave4-Monitor] WAVE4_ALL_COMPLETE reached in {elapsed_m:.1f}m (est. ${spent:.3f})!", flush=True)
+            if args.done_token in log_txt:
+                print(f"[Pod-Monitor] {args.done_token} reached in {elapsed_m:.1f}m (est. ${spent:.3f})!", flush=True)
                 return
 
-            if proc_state == "EXITED" and "WAVE4_ALL_COMPLETE" not in log_txt:
-                print("[Wave4-Monitor] Remote script EXITED before WAVE4_ALL_COMPLETE! Tail:", flush=True)
+            if proc_state == "EXITED" and args.done_token not in log_txt:
+                print(f"[Pod-Monitor] Remote script EXITED before {args.done_token}! Tail:", flush=True)
                 print("\n".join(log_txt.splitlines()[-35:]), flush=True)
                 raise SystemExit(2)
 

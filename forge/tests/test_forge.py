@@ -332,6 +332,52 @@ class TestInklingForge(unittest.TestCase):
         self.assertTrue(tr_fast.lstrip().startswith("</think>"))
         self.assertIn("quiet river", tr_fast)
 
+    def test_wave5_nothink_kv_exact_loss_masking_and_21rule_ifeval_parser(self) -> None:
+        from transformers import AutoTokenizer
+        from inkling_forge.bench_industry import MGPU_NATIVE_TOOLS, format_native_agent_sys
+        from inkling_forge.multiturn import encode_multiturn_qwen35
+        from inkling_forge.wave5_v5 import extract_verifiable_ifeval_spec_v5
+
+        tok = AutoTokenizer.from_pretrained("Qwen/Qwen3.5-2B", local_files_only=True, trust_remote_code=True)
+        msgs = [
+            {"role": "system", "content": format_native_agent_sys()},
+            {"role": "user", "content": "UNIQUE_V5_NOTHINK_USER_Q"},
+            {
+                "role": "assistant",
+                "reasoning_content": "",
+                "content": "",
+                "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "web_search", "arguments": {"query": "Citibank founded"}}}],
+            },
+            {"role": "tool", "tool_call_id": "c1", "name": "web_search", "content": "UNIQUE_V5_TOOL_PKT_1812"},
+            {"role": "assistant", "reasoning_content": "", "content": "Citibank was founded in 1812."},
+        ]
+        enc = encode_multiturn_qwen35(tok, msgs, tools=MGPU_NATIVE_TOOLS, enable_thinking=False)
+        self.assertIsNotNone(enc)
+        trained_ids = [tid for tid, lbl in zip(enc["input_ids"], enc["labels"]) if lbl != -100]
+        trained_txt = tok.decode(trained_ids)
+        self.assertNotIn("<think>", trained_txt)
+        self.assertNotIn("</think>", trained_txt)
+        self.assertNotIn("UNIQUE_V5_NOTHINK_USER_Q", trained_txt)
+        self.assertNotIn("UNIQUE_V5_TOOL_PKT_1812", trained_txt)
+        self.assertIn("<function=web_search>", trained_txt)
+        self.assertIn("Citibank was founded in 1812.", trained_txt)
+
+        spec = extract_verifiable_ifeval_spec_v5(
+            'Write a short note with at least 2 highlighted sections and no commas. Use the word "river" exactly 2 times. End your response with "Safe travels!"',
+            declared_constraints=["a", "b", "c", "d"],
+        )
+        self.assertIsNotNone(spec)
+        iids, _ = spec
+        self.assertEqual(
+            set(iids),
+            {
+                "punctuation:no_comma",
+                "detectable_format:number_highlighted_sections",
+                "keywords:frequency",
+                "startend:end_checker",
+            },
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

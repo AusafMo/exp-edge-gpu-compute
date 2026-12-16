@@ -843,21 +843,20 @@ def encode_multiturn_qwen35(
     messages: list[dict],
     max_length: int = 1792,
     tools: list[dict] | None = None,
+    enable_thinking: bool = True,
 ) -> dict | None:
     """
     Tokenizes a multi-turn `Qwen3.5` agentic conversation (`1`, `2`, or `3` assistant hops,
-    with optional native OpenAI `tools` JSON-Schema definitions) using **segment-delta tokenization**
-    so BPE never merges trailing prompt `\\n` (`198`) with leading completion `\\n` (`198`) into `271` (`\\n\\n`)
-    across the `<|im_start|>assistant\\n<think>\\n` generation boundary:
-      - `labels = -100` on `system` (including `<tools>...</tools>`), `user`,
-        every `<tool_response>...</tool_response>`, and `<|im_start|>assistant\\n<think>\\n` headers.
-      - `labels = token_id` on `\\n</think>\\n\\n<content>` (when `reasoning_content == ""`) or
-        `<reasoning_content>\\n</think>\\n\\n<content_or_tool_call><|im_end|>` across every assistant turn.
+    with optional native OpenAI `tools` JSON-Schema definitions) using **segment-delta tokenization**:
+      - When `enable_thinking=True`: `<|im_start|>assistant\\n<think>\\n` is masked (`-100`) and
+        `<reasoning>\\n</think>\\n\\n<content_or_tool_call><|im_end|>` is supervised.
+      - When `enable_thinking=False` (`No-Think` mode): `<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\n`
+        is masked (`-100`, matching inference KV cache 1:1) and `<content_or_tool_call><|im_end|>` is supervised.
     """
     norm_msgs = _normalize_messages_for_template(messages)
     tpl_kwargs = {"tools": tools} if tools else {}
     full_str = tokenizer.apply_chat_template(
-        norm_msgs, tokenize=False, add_generation_prompt=False, enable_thinking=True, **tpl_kwargs
+        norm_msgs, tokenize=False, add_generation_prompt=False, enable_thinking=enable_thinking, **tpl_kwargs
     )
 
     input_ids: list[int] = []
@@ -869,10 +868,10 @@ def encode_multiturn_qwen35(
         if msg["role"] != "assistant":
             continue
         pref_str = tokenizer.apply_chat_template(
-            norm_msgs[:idx], tokenize=False, add_generation_prompt=True, enable_thinking=True, **tpl_kwargs
+            norm_msgs[:idx], tokenize=False, add_generation_prompt=True, enable_thinking=enable_thinking, **tpl_kwargs
         )
         upto_str = tokenizer.apply_chat_template(
-            norm_msgs[: idx + 1], tokenize=False, add_generation_prompt=False, enable_thinking=True, **tpl_kwargs
+            norm_msgs[: idx + 1], tokenize=False, add_generation_prompt=False, enable_thinking=enable_thinking, **tpl_kwargs
         )
         if not (full_str.startswith(upto_str) and upto_str.startswith(pref_str) and len(pref_str) >= prev_end):
             return None
