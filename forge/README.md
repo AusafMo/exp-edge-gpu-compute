@@ -56,5 +56,6 @@ HF_HUB_DISABLE_XET=1 inkling-forge bench-industry \
   --daemon-url http://127.0.0.1:8080 \
   --out-json ../bench/industry/industry_inkling_2b_v4.json \
   --submissions-dir ../bench/industry/submissions \
+  --frames-n 150 \
   --workers 16
 ```

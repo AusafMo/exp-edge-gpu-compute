@@ -208,6 +208,7 @@ MGPU_SERVER_BIN="$PWD/build/llama-host/bin/llama-server" \
 HF_HUB_DISABLE_XET=1 inkling-forge bench-industry \
   --label "Inkling-2-Distill-Qwen3.5-2B-v4" \
   --slug "inkling_2b_v4" \
+  --frames-n 150 \
   --out-json bench/industry/industry_inkling_2b_v4.json
 
 # Fair iso-harness stock base control (enable_thinking=False)
@@ -215,6 +216,7 @@ HF_HUB_DISABLE_XET=1 inkling-forge bench-industry \
   --label "Qwen3.5-2B-Base (No-Think)" \
   --slug "qwen35_2b_base_nothink_v4" \
   --no-think \
+  --frames-n 150 \
   --out-json bench/industry/industry_qwen35_2b_base_nothink_v4.json
 ```
 The benchmark harness caches search results in `wiki_search_cache.json` (gitignored). Delete that file before timed comparisons; wall-clock rows are intentionally omitted from the summary tables because the original runs mixed cold and warm caches.

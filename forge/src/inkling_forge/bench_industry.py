@@ -1,11 +1,11 @@
 """
 bench_industry.py — Full-Scale, Zero-Hardcoding Industry Benchmark & Leaderboard Submission Suite.
 
-Evaluates models across 6 official open-source industry benchmarks (`N = 1,706` items/model):
+Evaluates models across 6 official open-source industry benchmarks (`N = 1,514` items/model with the committed `--frames-n 150` setting):
   1. `Bamboogle` (`chiayewken/bamboogle`, FULL `N = 125` test):
      Compositional 2-hop Wikipedia QA via zero-hardcoding `<search> -> <tool_response>` (`<= 2.4 KB`).
      Metrics: Search-R1 Sub-Span Exact Match (`sub_em`), Strict EM (`em`), Token `f1`, mean hops, wire KB.
-  2. `Google FRAMES` (`google/frames-benchmark`, Stratified `N = 200` across all reasoning categories):
+  2. `Google FRAMES` (`google/frames-benchmark`, Stratified `N = 150` across all reasoning categories):
      Multi-hop Wikipedia + numerical/temporal/tabular synthesis (`<= 4` hops, `<= 2.4 KB` + `Rechen-Q64`).
      Metrics: Answer Containment Accuracy (`acc`), Token `f1`, category breakdown, mean hops, wire KB.
   3. `BFCL v3/v4 Irrelevance` (`gorilla-llm/Berkeley-Function-Calling-Leaderboard`, FULL `N = 240`):
