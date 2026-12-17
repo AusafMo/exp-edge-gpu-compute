@@ -18,8 +18,11 @@ native OpenAI `<tools>` agent loop:
   1,514-item suite.
 - The grading code for IFEval/BFCL/Bamboogle/FRAMES/GSM8K lives in
   `bench_industry.py`, `ifeval_verifier.py`, and `bench_2g.py` (Python), not the
-  C daemon. IFEval/BFCL use in-repo graders rather than upstream
-  `instruction_following_eval` / `bfcl-eval`; agreement with upstream has not been
+  C daemon. IFEval now uses vendored official Google Research
+  `instruction_following_eval` code (`forge/src/inkling_forge/official_ifeval/`);
+  see `bench/industry/GRADER_VALIDATION.md` for the official comparison and the
+  differences from the old homegrown numbers. BFCL still uses the in-repo grader
+  rather than upstream `bfcl-eval`; its agreement with upstream has not yet been
   measured. Submission JSONLs are exported, but no external `bfcl-eval` score run is
   committed.
 - Answer-repair scaffolding is applied to every model: `_eval_and_fix_rational_brackets`

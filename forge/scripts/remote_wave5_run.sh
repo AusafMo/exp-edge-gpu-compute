@@ -14,7 +14,8 @@ echo "[Wave5 1/6] Installing Python deps, caching Qwen3.5-{2B,0.8B}, and compili
 (
   pip install --break-system-packages -q -U \
     "transformers>=4.57.0" "peft>=0.14.0" "accelerate>=1.2.0" \
-    safetensors huggingface_hub datasets langdetect sentencepiece protobuf gguf numpy
+    safetensors huggingface_hub datasets langdetect absl-py immutabledict nltk sentencepiece protobuf gguf numpy
+  python3 -c "import nltk; nltk.download('punkt', quiet=True); nltk.download('punkt_tab', quiet=True)"
   python3 -u - <<'PY'
 import time
 from huggingface_hub import snapshot_download

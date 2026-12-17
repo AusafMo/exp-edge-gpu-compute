@@ -42,7 +42,8 @@ COPY forge/scripts ./scripts
 
 RUN uv venv --python 3.12 /opt/venv && \
     . /opt/venv/bin/activate && \
-    uv pip install -e ".[cuda]"
+    uv pip install -e ".[cuda]" && \
+    python -c "import nltk; nltk.download('punkt', quiet=True); nltk.download('punkt_tab', quiet=True)"
 
 ENV PATH="/opt/venv/bin:/workspace/build:${PATH}"
 

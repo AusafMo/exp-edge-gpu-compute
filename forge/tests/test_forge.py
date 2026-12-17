@@ -242,6 +242,45 @@ class TestInklingForge(unittest.TestCase):
         self.assertTrue(g_if["prompt_strict"])
         self.assertTrue(g_if["prompt_loose"])
 
+    def test_ifeval_official_parity_regressions(self) -> None:
+        from inkling_forge.ifeval_verifier import grade_ifeval_item
+
+        # Official checks use langdetect for English-case constraints; seeded deterministically.
+        self.assertTrue(
+            grade_ifeval_item(["change_case:english_lowercase"], [{}], "this is all lowercase english text")[
+                "prompt_strict"
+            ]
+        )
+        self.assertFalse(
+            grade_ifeval_item(["change_case:english_lowercase"], [{}], "This Has Capitals")["prompt_strict"]
+        )
+
+        # Punctuation `letter` values must count the requested character, not a random letter.
+        r = grade_ifeval_item(
+            ["keywords:letter_frequency"],
+            [{"letter": "#", "let_frequency": 4, "let_relation": "at least"}],
+            "#a #b #c #d",
+        )
+        self.assertTrue(r["prompt_strict"])
+        r = grade_ifeval_item(
+            ["keywords:letter_frequency"],
+            [{"letter": "!", "let_frequency": 3, "let_relation": "at least"}],
+            "one! two!",
+        )
+        self.assertFalse(r["prompt_strict"])
+
+        # Official paragraph splitter rejects an empty middle paragraph.
+        self.assertFalse(
+            grade_ifeval_item(
+                ["length_constraints:number_paragraphs"], [{"num_paragraphs": 2}], "first\n***\n\n***\nlast"
+            )["prompt_strict"]
+        )
+        self.assertTrue(
+            grade_ifeval_item(
+                ["length_constraints:number_paragraphs"], [{"num_paragraphs": 2}], "first\n***\nsecond"
+            )["prompt_strict"]
+        )
+
     def test_wave3_native_tools_loss_masking_and_apigen_ast(self) -> None:
         from transformers import AutoTokenizer
         from inkling_forge.multiturn import encode_multiturn_qwen35

@@ -1,0 +1,239 @@
+{
+  "official_source": "google-research/google-research instruction_following_eval",
+  "models": [
+    {
+      "model_slug": "inkling_0_8b_v3",
+      "n": 541,
+      "local": {
+        "prompt_strict_acc_pct": 16.82,
+        "prompt_loose_acc_pct": 19.22,
+        "inst_strict_acc_pct": 27.46,
+        "inst_loose_acc_pct": 30.46
+      },
+      "official_raw": {
+        "prompt_strict_acc_pct": 16.82,
+        "prompt_loose_acc_pct": 19.22,
+        "inst_strict_acc_pct": 27.58,
+        "inst_loose_acc_pct": 30.58
+      },
+      "official_post_think": {
+        "prompt_strict_acc_pct": 16.82,
+        "prompt_loose_acc_pct": 19.22,
+        "inst_strict_acc_pct": 27.46,
+        "inst_loose_acc_pct": 30.46
+      },
+      "agreement_local_vs_official_post_think": {
+        "prompt_strict_mismatches": 0,
+        "prompt_loose_mismatches": 0,
+        "inst_strict_mismatches": 2,
+        "inst_loose_mismatches": 0,
+        "inst_strict_mismatches_by_instruction": {
+          "keywords:letter_frequency": 2
+        },
+        "inst_loose_mismatches_by_instruction": {},
+        "prompt_strict_examples": [],
+        "prompt_loose_examples": []
+      },
+      "committed_json_ifeval": {
+        "dataset": "google/IFEval (official full N=541)",
+        "n": 541,
+        "prompt_level_strict_acc_pct": 16.82,
+        "inst_level_strict_acc_pct": 27.34,
+        "prompt_level_loose_acc_pct": 19.04,
+        "inst_level_loose_acc_pct": 30.34,
+        "elapsed_s": 131.5
+      },
+      "committed_matches_local": false
+    },
+    {
+      "model_slug": "inkling_2b_v3",
+      "n": 541,
+      "local": {
+        "prompt_strict_acc_pct": 39.93,
+        "prompt_loose_acc_pct": 43.25,
+        "inst_strict_acc_pct": 50.12,
+        "inst_loose_acc_pct": 52.76
+      },
+      "official_raw": {
+        "prompt_strict_acc_pct": 40.11,
+        "prompt_loose_acc_pct": 43.44,
+        "inst_strict_acc_pct": 50.36,
+        "inst_loose_acc_pct": 53.0
+      },
+      "official_post_think": {
+        "prompt_strict_acc_pct": 40.11,
+        "prompt_loose_acc_pct": 43.25,
+        "inst_strict_acc_pct": 50.12,
+        "inst_loose_acc_pct": 52.64
+      },
+      "agreement_local_vs_official_post_think": {
+        "prompt_strict_mismatches": 1,
+        "prompt_loose_mismatches": 0,
+        "inst_strict_mismatches": 2,
+        "inst_loose_mismatches": 1,
+        "inst_strict_mismatches_by_instruction": {
+          "keywords:letter_frequency": 2
+        },
+        "inst_loose_mismatches_by_instruction": {
+          "keywords:letter_frequency": 1
+        },
+        "prompt_strict_examples": [
+          {
+            "key": 1129,
+            "instruction_id_list": [
+              "keywords:letter_frequency",
+              "combination:repeat_prompt"
+            ],
+            "local": false,
+            "official": true
+          }
+        ],
+        "prompt_loose_examples": []
+      },
+      "committed_json_ifeval": {
+        "dataset": "google/IFEval (official full N=541)",
+        "n": 541,
+        "prompt_level_strict_acc_pct": 40.85,
+        "inst_level_strict_acc_pct": 50.48,
+        "prompt_level_loose_acc_pct": 44.36,
+        "inst_level_loose_acc_pct": 53.24,
+        "elapsed_s": 172.5
+      },
+      "committed_matches_local": false
+    },
+    {
+      "model_slug": "qwen35_0_8b_base_nothink",
+      "n": 541,
+      "local": {
+        "prompt_strict_acc_pct": 51.39,
+        "prompt_loose_acc_pct": 55.64,
+        "inst_strict_acc_pct": 61.87,
+        "inst_loose_acc_pct": 65.83
+      },
+      "official_raw": {
+        "prompt_strict_acc_pct": 51.39,
+        "prompt_loose_acc_pct": 55.64,
+        "inst_strict_acc_pct": 61.87,
+        "inst_loose_acc_pct": 65.95
+      },
+      "official_post_think": {
+        "prompt_strict_acc_pct": 51.2,
+        "prompt_loose_acc_pct": 55.45,
+        "inst_strict_acc_pct": 61.87,
+        "inst_loose_acc_pct": 65.71
+      },
+      "agreement_local_vs_official_post_think": {
+        "prompt_strict_mismatches": 1,
+        "prompt_loose_mismatches": 1,
+        "inst_strict_mismatches": 2,
+        "inst_loose_mismatches": 1,
+        "inst_strict_mismatches_by_instruction": {
+          "keywords:letter_frequency": 2
+        },
+        "inst_loose_mismatches_by_instruction": {
+          "keywords:letter_frequency": 1
+        },
+        "prompt_strict_examples": [
+          {
+            "key": 1122,
+            "instruction_id_list": [
+              "change_case:english_lowercase",
+              "keywords:letter_frequency"
+            ],
+            "local": true,
+            "official": false
+          }
+        ],
+        "prompt_loose_examples": [
+          {
+            "key": 1122,
+            "instruction_id_list": [
+              "change_case:english_lowercase",
+              "keywords:letter_frequency"
+            ],
+            "local": true,
+            "official": false
+          }
+        ]
+      },
+      "committed_json_ifeval": {
+        "dataset": "google/IFEval (official full N=541)",
+        "n": 541,
+        "prompt_level_strict_acc_pct": 51.94,
+        "inst_level_strict_acc_pct": 62.47,
+        "prompt_level_loose_acc_pct": 56.01,
+        "inst_level_loose_acc_pct": 65.95,
+        "mean_completion_tokens": 547.6,
+        "elapsed_s": 242.5
+      },
+      "committed_matches_local": false
+    },
+    {
+      "model_slug": "qwen35_2b_base_nothink",
+      "n": 541,
+      "local": {
+        "prompt_strict_acc_pct": 63.77,
+        "prompt_loose_acc_pct": 68.02,
+        "inst_strict_acc_pct": 73.26,
+        "inst_loose_acc_pct": 77.22
+      },
+      "official_raw": {
+        "prompt_strict_acc_pct": 63.59,
+        "prompt_loose_acc_pct": 67.84,
+        "inst_strict_acc_pct": 73.02,
+        "inst_loose_acc_pct": 77.1
+      },
+      "official_post_think": {
+        "prompt_strict_acc_pct": 63.59,
+        "prompt_loose_acc_pct": 67.84,
+        "inst_strict_acc_pct": 73.14,
+        "inst_loose_acc_pct": 76.98
+      },
+      "agreement_local_vs_official_post_think": {
+        "prompt_strict_mismatches": 1,
+        "prompt_loose_mismatches": 1,
+        "inst_strict_mismatches": 1,
+        "inst_loose_mismatches": 2,
+        "inst_strict_mismatches_by_instruction": {
+          "keywords:letter_frequency": 1
+        },
+        "inst_loose_mismatches_by_instruction": {
+          "keywords:letter_frequency": 2
+        },
+        "prompt_strict_examples": [
+          {
+            "key": 1122,
+            "instruction_id_list": [
+              "change_case:english_lowercase",
+              "keywords:letter_frequency"
+            ],
+            "local": true,
+            "official": false
+          }
+        ],
+        "prompt_loose_examples": [
+          {
+            "key": 1122,
+            "instruction_id_list": [
+              "change_case:english_lowercase",
+              "keywords:letter_frequency"
+            ],
+            "local": true,
+            "official": false
+          }
+        ]
+      },
+      "committed_json_ifeval": {
+        "dataset": "google/IFEval (official full N=541)",
+        "n": 541,
+        "prompt_level_strict_acc_pct": 64.7,
+        "inst_level_strict_acc_pct": 73.86,
+        "prompt_level_loose_acc_pct": 68.76,
+        "inst_level_loose_acc_pct": 77.7,
+        "mean_completion_tokens": 379.4,
+        "elapsed_s": 151.9
+      },
+      "committed_matches_local": false
+    }
+  ]
+}

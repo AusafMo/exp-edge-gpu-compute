@@ -17,3 +17,5 @@ Third-Party Open-Source Model, Dataset & Runtime Attributions:
    - Wave-4 instruction-following formatting replay prompts (`wave4_v4_verified.jsonl`) are adapted from `allenai/tulu-3-sft-personas-instruction-following` (Lambert et al., Allen Institute for AI, 2024), licensed under the Open Data Commons Attribution License (ODC-BY 1.0, https://opendatacommons.org/licenses/by/1-0/). Modifications: 13-gram and 8-gram decontaminated against `google/IFEval` and formatted for adaptive empty-think direct generation.
 6. Math, Dialogue & Runtime Libraries (MIT / Apache-2.0):
    - `openai/gsm8k` train split (MIT License), `HuggingFaceH4/ultrachat_200k` (MIT License), `OpenAssistant/oasst2` (Apache-2.0), `BearSSL` (MIT License), and `ggml-org/llama.cpp` (MIT License).
+7. IFEval Grader Code (Apache-2.0):
+   - `forge/src/inkling_forge/official_ifeval/` vendors the runtime modules from Google Research's `instruction_following_eval` (`https://github.com/google-research/google-research/tree/master/instruction_following_eval`, Apache License 2.0) with relative-import adjustments and a documented single-character `keywords:letter_frequency` fix.

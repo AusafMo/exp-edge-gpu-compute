@@ -14,7 +14,8 @@ echo "[NoThinkBench 1/4] Installing Python deps, pulling Qwen3.5-{2B,0.8B}, comp
 
 (
   pip install --break-system-packages -q -U \
-    "transformers>=4.57.0" safetensors huggingface_hub datasets langdetect sentencepiece protobuf gguf numpy
+    "transformers>=4.57.0" safetensors huggingface_hub datasets langdetect absl-py immutabledict nltk sentencepiece protobuf gguf numpy
+  python3 -c "import nltk; nltk.download('punkt', quiet=True); nltk.download('punkt_tab', quiet=True)"
   python3 -u - <<'PY'
 from huggingface_hub import snapshot_download
 for repo in ("Qwen/Qwen3.5-2B", "Qwen/Qwen3.5-0.8B"):

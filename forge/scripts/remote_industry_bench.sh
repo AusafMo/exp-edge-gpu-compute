@@ -15,7 +15,8 @@ while pgrep -f "cmake --build /workspace/llama-bin" >/dev/null 2>&1; do
 done
 
 pip install --break-system-packages -q -U \
-  "transformers>=4.57.0" safetensors huggingface_hub datasets langdetect sentencepiece protobuf gguf numpy
+  "transformers>=4.57.0" safetensors huggingface_hub datasets langdetect absl-py immutabledict nltk sentencepiece protobuf gguf numpy
+python3 -c "import nltk; nltk.download('punkt', quiet=True); nltk.download('punkt_tab', quiet=True)"
 
 if [ ! -x /workspace/build/mgpu-daemon-linux ]; then
   rm -rf /tmp/bearssl-0.6
