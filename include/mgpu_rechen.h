@@ -526,6 +526,25 @@ static mgpu_rat_t mgpu_rparse_expr(mgpu_rctx_t* c) {
     return lhs;
 }
 
+/* Evaluate a single arithmetic expression with the exact rational parser
+ * (supports + - * / // ^ **, parentheses, percentage suffix, and the rechen
+ * ontology functions pct_of/pct_add/pct_sub/ceil/floor/div_up/div_down/abs/...).
+ * Formats like `_eval_rechen_expr_str` in bench_industry.py: integer when den==1,
+ * else %.6g. Returns 1 and writes out on success, 0 on error. */
+static inline int mgpu_rechen_eval_expr_str(const char* expr, char* out, size_t cap) {
+    if (!expr || !expr[0] || !out || cap < 2) return 0;
+    mgpu_rctx_t ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.p = expr;
+    ctx.err = 0;
+    mgpu_rat_t v = mgpu_rparse_expr(&ctx);
+    mgpu_rskip_ws(&ctx);
+    if (ctx.err || *ctx.p != '\0' || !mgpu_rat_ok(v)) return 0;
+    if (v.den == 1) snprintf(out, cap, "%lld", (long long)v.num);
+    else snprintf(out, cap, "%.6g", mgpu_rat_to_double(v));
+    return 1;
+}
+
 typedef struct {
     int        ok;
     int        steps;

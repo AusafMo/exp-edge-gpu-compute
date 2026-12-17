@@ -317,7 +317,7 @@ def format_native_agent_sys(clock: str = "Monday, December 14, 2026") -> str:
     return AGENT_NATIVE_SYS_TEMPLATE.format(clock=clock)
 
 
-def _eval_rechen_expr_str(raw_expr: str) -> str:
+def _eval_rechen_expr_str(raw_expr: str, daemon_url: str | None = None) -> str:
     ebuf = (
         str(raw_expr)
         .replace("×", "*")
@@ -332,6 +332,18 @@ def _eval_rechen_expr_str(raw_expr: str) -> str:
         ebuf = ebuf.split("=")[0].strip()
     if not re.fullmatch(r"[0-9\.\+\-\*\/\%\(\)\s]+", ebuf):
         return "error: invalid arithmetic expression"
+    if daemon_url:
+        # Exercise the compiled C Rechen engine in the benchmark loop (falls back
+        # to exact Python Fraction below if the daemon is unreachable or rejects
+        # a syntax the C parser does not cover, e.g. modulo).
+        try:
+            res = _http_post_json(
+                f"{daemon_url.rstrip('/')}/api/calc", {"expr": ebuf}, timeout=5.0, retries=1
+            )
+            if res.get("ok") and isinstance(res.get("val"), str) and res["val"]:
+                return str(res["val"])
+        except Exception:
+            pass
     try:
         if "//" in ebuf or "%" in ebuf or "**" in ebuf:
             val_f = float(eval(ebuf, {"__builtins__": {}}, {}))
@@ -370,6 +382,7 @@ def run_zero_hardcoding_agent_loop(
     `calc`) as well as backward-compatible `<search>...</search>` XML tags.
     """
     sys_content = format_native_agent_sys(clock=clock) if use_native_tools else format_agent_sys(clock=clock)
+    calc_daemon_url = getattr(search_client, "daemon_url", None)
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": sys_content},
         {"role": "user", "content": user_prompt},
@@ -430,7 +443,7 @@ def run_zero_hardcoding_agent_loop(
                 expr_s = str(t_args.get("expression") or "").strip()
                 if expr_s:
                     n_calc_calls += 1
-                    c_val = _eval_rechen_expr_str(expr_s)
+                    c_val = _eval_rechen_expr_str(expr_s, daemon_url=calc_daemon_url)
                     oai_tc = {
                         "id": tc_id,
                         "type": "function",
@@ -1137,7 +1150,7 @@ def run_industry_benchmark_suite(
                     expr_s = str((tcs[0].get("arguments") or {}).get("expression") or "").strip()
                     if expr_s:
                         n_calc += 1
-                        c_val = _eval_rechen_expr_str(expr_s)
+                        c_val = _eval_rechen_expr_str(expr_s, daemon_url=daemon_url)
                         raw_api_tcs = msg.get("tool_calls") or []
                         tc_id = (raw_api_tcs[0].get("id") if raw_api_tcs else None) or f"call_gsm_{n_calc}"
                         oai_tc = {

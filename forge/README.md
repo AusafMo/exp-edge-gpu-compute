@@ -15,7 +15,7 @@ It adapts `Qwen/Qwen3.5-0.8B` (`522 MB` `Q4_K_M`) and `Qwen/Qwen3.5-2B` (`1.26 G
 
 ## Evaluation results (`N = 1,514` items per run, `Q4_K_M` GGUF)
 
-Evaluated with the Python re-implementation of the native `<tools>` loop in `bench_industry.py` (`llama-server` chat completions + the C daemon's `/api/search` endpoint for retrieval; `calc` uses Python `Fraction`) against stock `Default <think>` and fair iso-harness `No-Think` (`enable_thinking=False`) controls:
+Evaluated with the Python re-implementation of the native `<tools>` loop in `bench_industry.py` (`llama-server` chat completions + the C daemon's `/api/search` endpoint for retrieval and `/api/calc` C rational `mgpu_rechen` for `calc` (Python `Fraction` fallback only)) against stock `Default <think>` and fair iso-harness `No-Think` (`enable_thinking=False`) controls:
 
 | Benchmark (`N`) | `0.8B Base` (`No-Think`) | `0.8B-v3` | `0.8B-v4` (`<think>`) | `2B Base` (`No-Think`) | `2B-v3` | `2B-v4` (`<think>`) | `2B-v4` (`No-Think`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

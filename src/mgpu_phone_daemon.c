@@ -1348,6 +1348,17 @@ static void handle_client(int cfd) {
     }
 
     if (strncmp(req, "POST /api/calc", 14) == 0) {
+        char expr[2048] = {0};
+        if (json_get_str_field(body, "expr", expr, sizeof(expr)) && expr[0]) {
+            char val[64] = {0}, esc_val[128] = {0}, ejson[256];
+            int ok = mgpu_rechen_eval_expr_str(expr, val, sizeof(val));
+            if (ok) mgpu_json_escape(val, esc_val, sizeof(esc_val));
+            int elen = snprintf(ejson, sizeof(ejson), "{\"ok\":%s,\"val\":\"%s\"}",
+                                ok ? "true" : "false", ok ? esc_val : "");
+            send_resp(cfd, 200, "OK", "application/json; charset=utf-8", ejson, (size_t)elen);
+            free(req);
+            return;
+        }
         char code[4096], q_txt[2048] = {0}, esc_tr[2048], esc_v[128], json[3072];
         if (!json_get_str_field(body, "code", code, sizeof(code))) {
             snprintf(code, sizeof(code), "%s", body);

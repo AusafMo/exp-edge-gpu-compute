@@ -76,9 +76,23 @@ static void test_solve_and_audit(void) {
     CHECK(res.score == -1000);
 }
 
+static void test_eval_expr_str(void) {
+    char out[64];
+    CHECK(mgpu_rechen_eval_expr_str("2 + 3 * 4", out, sizeof(out)) && strcmp(out, "14") == 0);
+    CHECK(mgpu_rechen_eval_expr_str("(1812 - 1776) / 4", out, sizeof(out)) && strcmp(out, "9") == 0);
+    CHECK(mgpu_rechen_eval_expr_str("1/3", out, sizeof(out)) && strcmp(out, "0.333333") == 0);
+    CHECK(mgpu_rechen_eval_expr_str("pct_add(200, 10)", out, sizeof(out)) && strcmp(out, "220") == 0);
+    CHECK(mgpu_rechen_eval_expr_str("10//3", out, sizeof(out)) && strcmp(out, "3") == 0);
+    CHECK(mgpu_rechen_eval_expr_str("2 ** 10", out, sizeof(out)) && strcmp(out, "1024") == 0);
+    CHECK(!mgpu_rechen_eval_expr_str("1/0", out, sizeof(out)));
+    CHECK(!mgpu_rechen_eval_expr_str("1 + 2 extra", out, sizeof(out)));
+    CHECK(!mgpu_rechen_eval_expr_str("", out, sizeof(out)));
+}
+
 int main(void) {
     test_rational_arithmetic();
     test_solve_and_audit();
+    test_eval_expr_str();
     if (g_failures) {
         fprintf(stderr, "test_rechen: %d failure(s)\n", g_failures);
         return 1;
