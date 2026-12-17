@@ -74,9 +74,11 @@ Re-scoring the same committed responses with the vendored official checker gives
 Full per-metric numbers (prompt strict/loose, inst strict/loose) and mismatch
 examples are in `grader_validation_ifeval.json`.
 
-Because of this difference, existing committed IFEval JSON values should be read
-as **old-verifier** numbers; future runs use the vendored official implementation
-in `forge/src/inkling_forge/ifeval_verifier.py` / `official_ifeval/`.
+Because of this difference, the top-level IFEval JSON summaries were rescored with
+the vendored official implementation on 2026-12-18 (`forge/scripts/rescore_industry_graders.py`;
+old/new values in `grader_rescore_summary.json`); the raw validation JSON retains
+the pre-rescore comparison. Runs without IFEval response logs (v2 2B/0.8B and default
+base 2B/0.8B) keep old-verifier IFEval scores.
 
 ## Dataset note
 
@@ -122,9 +124,9 @@ unaffected (0 mismatches both before and after):
 | `qwen35_2b_base` | 65.50 | 68.22 | 80.00 / 80.00 |
 | `qwen35_2b_base_nothink` | 56.59 | 58.91 | 90.42 / 90.42 |
 
-Old homegrown BFCL AST scores will change on re-run; committed JSON values should
-be treated as old-grader numbers until rescored (v4 BFCL response files live on
-the HF dataset under `eval_wave4_v4/submissions/` and were not re-scored here).
+Committed BFCL scores were rescored on 2026-12-18 with the official checker using
+local submission logs for v2/v3/base and HF `eval_wave4_v4/submissions/` logs for
+the v4/wise05/full-LoRA/base-v4 runs (old/new values in `grader_rescore_summary.json`).
 Raw validation data: `bench/industry/grader_validation_bfcl.json`; script:
 `forge/scripts/validate_bfcl_official.py`.
 

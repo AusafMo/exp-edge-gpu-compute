@@ -40,10 +40,10 @@
     "bfcl_live_simple": {
       "dataset": "gorilla-llm/BFCL_v3_live_simple (official full)",
       "n": 258,
-      "ast_acc_pct": 37.6,
+      "ast_acc_pct": 39.53,
       "elapsed_s": 39.6
     },
-    "bfcl_overall_avg_pct": 60.26,
+    "bfcl_overall_avg_pct": 61.23,
     "ifeval": {
       "dataset": "google/IFEval (official full N=541)",
       "n": 541,
@@ -62,6 +62,6 @@
     }
   },
   "total_items_evaluated": 1514,
-  "industry_macro_avg_pct": 40.97,
+  "industry_macro_avg_pct": 41.29,
   "total_elapsed_s": 908.5
 }

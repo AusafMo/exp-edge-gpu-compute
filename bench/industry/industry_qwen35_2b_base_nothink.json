@@ -44,18 +44,18 @@
     "bfcl_live_simple": {
       "dataset": "gorilla-llm/BFCL_v3_live_simple (official full)",
       "n": 258,
-      "ast_acc_pct": 56.59,
+      "ast_acc_pct": 58.91,
       "mean_completion_tokens": 74.9,
       "elapsed_s": 29.7
     },
-    "bfcl_overall_avg_pct": 73.5,
+    "bfcl_overall_avg_pct": 74.66,
     "ifeval": {
       "dataset": "google/IFEval (official full N=541)",
       "n": 541,
-      "prompt_level_strict_acc_pct": 64.7,
-      "inst_level_strict_acc_pct": 73.86,
-      "prompt_level_loose_acc_pct": 68.76,
-      "inst_level_loose_acc_pct": 77.7,
+      "prompt_level_strict_acc_pct": 63.77,
+      "inst_level_strict_acc_pct": 73.26,
+      "prompt_level_loose_acc_pct": 68.02,
+      "inst_level_loose_acc_pct": 77.22,
       "mean_completion_tokens": 379.4,
       "elapsed_s": 151.9
     },
@@ -69,6 +69,6 @@
     }
   },
   "total_items_evaluated": 1514,
-  "industry_macro_avg_pct": 49.53,
+  "industry_macro_avg_pct": 49.76,
   "total_elapsed_s": 447.3
 }

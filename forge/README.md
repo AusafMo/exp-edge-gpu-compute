@@ -19,15 +19,15 @@ Evaluated with the Python re-implementation of the native `<tools>` loop in `ben
 
 | Benchmark (`N`) | `0.8B Base` (`No-Think`) | `0.8B-v3` | `0.8B-v4` (`<think>`) | `2B Base` (`No-Think`) | `2B-v3` | `2B-v4` (`<think>`) | `2B-v4` (`No-Think`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Bamboogle** (`125`, SubEM / F1) | 12.80% / 5.3% | 10.40% / 8.6% | **19.20% / 12.5%** | **24.00%** / 8.2% | 23.20% / 16.4% | 19.20% / **12.6%** | 20.00% / 9.8% |
-| **Google FRAMES** (`150`, SubEM / F1) | 9.33% / 7.9% | 6.00% / 7.4% | **9.33% / 9.6%** | 13.33% / **10.1%** | 8.00% / 13.0% | **14.00%** / 9.1% | 10.00% / 6.4% |
-| **BFCL v3 Live Simple** (`258`, AST) | 32.56% | 50.00% | **56.98%** | 57.36% | 65.12% | **67.44%** | 53.10% |
+| **Bamboogle** (`125`, SubEM / F1) | 12.80% / 5.3% | 10.40% / 8.6% | **19.20% / 12.5%** | **24.00%** / 8.2% | 23.20% / **16.4%** | 19.20% / 12.6% | 20.00% / 9.8% |
+| **Google FRAMES** (`150`, SubEM / F1) | **9.33%** / 7.9% | 6.00% / 7.4% | **9.33% / 9.6%** | 13.33% / 10.1% | 8.00% / **13.0%** | **14.00%** / 9.1% | 10.00% / 6.4% |
+| **BFCL v3 Live Simple** (`258`, AST) | 35.66% | 51.94% | **60.08%** | 59.69% | 68.99% | **69.38%** | 55.43% |
 | **BFCL v3 Irrelevance** (`240`, Abstain) | **94.17%** | 63.75% | 63.33% | 90.83% | 74.17% | 74.58% | **91.25%** |
-| **Google IFEval** (`541`, Strict / Loose) | **53.05% / 66.6%** | 16.82% / 30.3% | 40.48% / 54.7% | **66.17% / 78.3%** | 40.85% / 53.2% | 56.01% / 70.3% | 60.44% / 74.8% |
+| **Google IFEval** (`541`, Strict / Loose) | **52.68% / 66.3%** | 16.82% / 30.5% | 39.74% / 54.7% | **64.88% / 77.6%** | 39.93% / 52.8% | 55.08% / 69.8% | 58.78% / 73.9% |
 | **OpenAI GSM8K** (`200`, `calc` tool) | 36.50% | 23.50% | **47.50%** | 66.00% | 53.50% | 66.00% | **67.50%** |
-| **6-benchmark unweighted mean** | **39.73%** | 28.41% | 39.47% | **52.95%** | 44.14% | 49.54% | 50.38% |
+| **6-benchmark unweighted mean** | **40.19%** | 28.73% | 39.86% | **53.12%** | 44.63% | 49.71% | 50.49% |
 
-The summary table uses the top-level `bench/industry/industry_*.json` files and the WiSE-FT `0.5` configuration consistently. It omits wall-clock times because the baseline files mix runs with very different timings (696.1s vs 173.2s on 2B; 550.8s vs 119.8s on 0.8B) against the same unpinned search cache. See `bench/industry/PROVENANCE.md` for the exact slug mapping and known provenance gaps: the final WiSE-FT `0.5` outputs, `_v4fixed` baselines, `_wise05*` snapshots, `_fixed`/`*_fulllora`, and the first Full-LoRA snapshots are unscripted GPU-pod artifacts (`remote_wave4_run.sh` as committed fuses with the default `--wise-alpha 1.0`), and `_v4fixed` / `_fixed` have `total_elapsed_s` inconsistent with the committed sequential harness.
+The summary table uses the top-level `bench/industry/industry_*.json` files and the WiSE-FT `0.5` configuration consistently. These tables match the rescored top-level `bench/industry/industry_*.json` files (official IFEval/BFCL graders, 2026-12-18; `bench/industry/grader_rescore_summary.json`). It omits wall-clock times because the baseline files mix runs with very different timings (696.1s vs 173.2s on 2B; 550.8s vs 119.8s on 0.8B) against the same unpinned search cache. See `bench/industry/PROVENANCE.md` for the exact slug mapping and known provenance gaps: the final WiSE-FT `0.5` outputs, `_v4fixed` baselines, `_wise05*` snapshots, `_fixed`/`*_fulllora`, and the first Full-LoRA snapshots are unscripted GPU-pod artifacts (`remote_wave4_run.sh` as committed fuses with the default `--wise-alpha 1.0`), and `_v4fixed` / `_fixed` have `total_elapsed_s` inconsistent with the committed sequential harness.
 
 ## Commands
 

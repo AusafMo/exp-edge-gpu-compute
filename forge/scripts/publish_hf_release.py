@@ -169,8 +169,8 @@ def build_model_card(
             f"> **Newer checkpoint available:** [`{hf_namespace}/{v4_target}`]"
             f"(https://huggingface.co/{hf_namespace}/{v4_target}) unifies on native OpenAI `<tools>`, "
             f"adds 850 decontaminated trajectories + 50/50 WiSE-FT interpolation, and lifts macro score from "
-            f"`44.14% -> 49.54%` (`<think>`) / `50.38%` (`No-Think`) on `2B`, and "
-            f"`28.41% -> 39.47%` (`<think>`) / `37.90%` (`No-Think`) on `0.8B`.\n\n"
+            f"`44.63% -> 49.71%` (`<think>`) / `50.49%` (`No-Think`) on `2B`, and "
+            f"`28.73% -> 39.86%` (`<think>`) / `38.39%` (`No-Think`) on `0.8B`.\n\n"
         )
 
     gguf_fn = f"inkling-2-distill-{size_label.lower()}-{version_tag}-q4_k_m.gguf"
@@ -218,9 +218,9 @@ Evaluated in `Q4_K_M` GGUF (`temperature = 0.0`) with the Python re-implementati
 
 ### Where `v4` improves and where it trades off
 
-- **`0.8B-v4` (`522 MB`) beats `0.8B-Base (No-Think)` on 3 of 6 benchmarks and ties 1:** `BFCL Live Simple` rises `+24.42 pts` (`32.56% -> 56.98%`), `GSM8K` rises `+11.00 pts` (`36.50% -> 47.50%`), `Bamboogle` rises `+6.40 pts` (`12.80% -> 19.20%`, F1 `5.3% -> 12.5%`), and `FRAMES` matches `9.33%` (`9.6%` vs `7.9%` F1). It loses `IFEval` prompt-strict (`53.05% -> 40.48%`) and `BFCL Irrelevance` (`94.17% -> 63.33%`). Macro: `39.47%` (`<think>`) / `37.90%` (`No-Think`) vs `39.73%` base (`+11.06 pts` over `v3`'s `28.41%` for `<think>`).
-- **`2B-v4` (`1.26 GB`) reaches `49.54%` (`<think>`) / `50.38%` (`No-Think`) macro vs `v3`'s `44.14%` (`+5.40` / `+6.24`), but remains below `2B-Base (No-Think)` `52.95%`:** `BFCL Live Simple` reaches `67.44%` (`<think>`; `+2.32 pts` over `v3`'s `65.12%`, `+10.08 pts` over `2B-Base No-Think`), `FRAMES` reaches `14.00%`, `GSM8K` reaches `67.50%` (`No-Think`) / `66.00%` (`<think>`), and `BFCL Irrelevance` goes from `v3`'s `74.17%` to `74.58%` (`<think>`) / `91.25%` (`No-Think`).
-- **Trade-off on standalone prose formatting (`IFEval`):** Adapting `0.8B` and `2B` models on `850` tool trajectories still costs `5.73 pts` on `2B` `IFEval` (`v4 No-Think` `60.44%` vs `Base No-Think` `66.17%`; `v4 <think>` `56.01%`, `-10.16 pts`) and `5.55` to `12.57 pts` on `0.8B` `IFEval` (`Base No-Think` `53.05%` vs `v4 No-Think` `47.50%` and `v4 <think>` `40.48%`). Workloads focused on strict copywriting constraints without tools are better served by stock `{base_model}` with `enable_thinking=False`.
+- **`0.8B-v4` (`522 MB`) beats `0.8B-Base (No-Think)` on 3 of 6 benchmarks and ties 1:** `BFCL Live Simple` rises `+24.42 pts` (`35.66% -> 60.08%`), `GSM8K` rises `+11.00 pts` (`36.50% -> 47.50%`), `Bamboogle` rises `+6.40 pts` (`12.80% -> 19.20%`, F1 `5.3% -> 12.5%`), and `FRAMES` matches `9.33%` (`9.6%` vs `7.9%` F1). It loses `IFEval` prompt-strict (`52.68% -> 39.74%`) and `BFCL Irrelevance` (`94.17% -> 63.33%`). Macro: `39.86%` (`<think>`) / `38.39%` (`No-Think`) vs `40.19%` base (`+11.13 pts` over `v3`'s `28.73%` for `<think>`).
+- **`2B-v4` (`1.26 GB`) reaches `49.71%` (`<think>`) / `50.49%` (`No-Think`) macro vs `v3`'s `44.63%` (`+5.08` / `+5.86`), but remains below `2B-Base (No-Think)` `53.12%`:** `BFCL Live Simple` reaches `69.38%` (`<think>`; `+0.39 pts` over `v3`'s `68.99%`, `+9.69 pts` over `2B-Base No-Think`), `FRAMES` reaches `14.00%`, `GSM8K` reaches `67.50%` (`No-Think`) / `66.00%` (`<think>`), and `BFCL Irrelevance` goes from `v3`'s `74.17%` to `74.58%` (`<think>`) / `91.25%` (`No-Think`).
+- **Trade-off on standalone prose formatting (`IFEval`):** Adapting `0.8B` and `2B` models on `850` tool trajectories still costs `6.10 pts` on `2B` `IFEval` (`v4 No-Think` `58.78%` vs `Base No-Think` `64.88%`; `v4 <think>` `55.08%`, `-9.80 pts`) and `5.36` to `12.94 pts` on `0.8B` `IFEval` (`Base No-Think` `52.68%` vs `v4 No-Think` `47.32%` and `v4 <think>` `39.74%`). Workloads focused on strict copywriting constraints without tools are better served by stock `{base_model}` with `enable_thinking=False`.
 
 ## Quickstart (`llama.cpp` and `transformers`)
 
