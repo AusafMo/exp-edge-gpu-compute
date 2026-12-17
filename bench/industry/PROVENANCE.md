@@ -115,6 +115,10 @@ vendored official IFEval and BFCL graders using `forge/scripts/rescore_industry_
 
 ## Other reporting notes
 
+- Uncertainty analysis (Wilson CIs, paired McNemar/bootstrap v4-vs-base tests,
+  2B Base No-Think run-to-run spread) is in `bench/industry/STATISTICS.md` /
+  `benchmark_statistics.json` (`forge/scripts/report_benchmark_statistics.py`).
+
 - The main tables use the WiSE-FT `0.5` checkpoint for every `v4` column; Full-LoRA
   (`1.0`) results are kept separately and are not used for per-row "best of" claims.
 - `bench/realme8i_vs_sota_report.txt` is an `N = 10` on-device smoke test, not a

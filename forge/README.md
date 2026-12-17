@@ -29,6 +29,8 @@ Evaluated with the Python re-implementation of the native `<tools>` loop in `ben
 
 The summary table uses the top-level `bench/industry/industry_*.json` files and the WiSE-FT `0.5` configuration consistently. These tables match the rescored top-level `bench/industry/industry_*.json` files (official IFEval/BFCL graders, 2026-12-18; `bench/industry/grader_rescore_summary.json`). It omits wall-clock times because the baseline files mix runs with very different timings (696.1s vs 173.2s on 2B; 550.8s vs 119.8s on 0.8B) against the same unpinned search cache. See `bench/industry/PROVENANCE.md` for the exact slug mapping and known provenance gaps: the final WiSE-FT `0.5` outputs, `_v4fixed` baselines, `_wise05*` snapshots, `_fixed`/`*_fulllora`, and the first Full-LoRA snapshots are unscripted GPU-pod artifacts (`remote_wave4_run.sh` as committed fuses with the default `--wise-alpha 1.0`), and `_v4fixed` / `_fixed` have `total_elapsed_s` inconsistent with the committed sequential harness.
 
+Uncertainty bounds (95% Wilson CI, paired McNemar/bootstrap tests, baseline spread) are in `bench/industry/STATISTICS.md` (single greedy run per model).
+
 ## Commands
 
 ```bash
