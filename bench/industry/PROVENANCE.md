@@ -18,7 +18,15 @@ native OpenAI `<tools>` agent loop:
   1,514-item suite.
 - The grading code for IFEval/BFCL/Bamboogle/FRAMES/GSM8K lives in
   `bench_industry.py`, `ifeval_verifier.py`, and `bench_2g.py` (Python), not the
-  C daemon.
+  C daemon. IFEval/BFCL use in-repo graders rather than upstream
+  `instruction_following_eval` / `bfcl-eval`; agreement with upstream has not been
+  measured. Submission JSONLs are exported, but no external `bfcl-eval` score run is
+  committed.
+- Answer-repair scaffolding is applied to every model: `_eval_and_fix_rational_brackets`
+  recomputes/normalizes `<<expr = value>>` before QA/GSM8K grading;
+  `eval_rational_and_grade_gsm8k` falls back to the last verified bracket value when
+  `####` is absent (then to the final number); the agent loop has forced-synthesis
+  fallbacks.
 
 ## Canonical files used in the README tables
 
