@@ -17,6 +17,7 @@
 
 #include <arpa/inet.h>
 #include <ctype.h>
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
@@ -31,6 +32,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
@@ -357,48 +359,270 @@ static inline int mgpu_eval_program(const char* text,
 }
 
 /* ============================================================================
- * 2. Bare-Metal BearSSL HTTPS Client + In-Process DNS Cache
+ * 2. Verified BearSSL HTTPS Client + In-Process DNS Cache
+ *
+ * Trust anchors are loaded once from the OS CA store (or an explicit
+ * MGPU_CA_BUNDLE PEM file/directory). BearSSL's minimal X.509 engine performs
+ * chain signature, validity-date, and hostname verification; any failure
+ * aborts the HTTPS request (fail closed).
  * ============================================================================ */
+#define MGPU_TA_MAX 320
+
 typedef struct {
-    const br_x509_class* vtable;
-    const br_x509_class** inner;
-} mgpu_x509_noanchor_t;
+    unsigned char* buf;
+    size_t len;
+    size_t cap;
+} mgpu_blob_t;
 
-static void mgpu_xwc_start_chain(const br_x509_class** ctx, const char* sname) {
-    mgpu_x509_noanchor_t* x = (mgpu_x509_noanchor_t*)ctx;
-    (*x->inner)->start_chain(x->inner, sname);
-}
-static void mgpu_xwc_start_cert(const br_x509_class** ctx, uint32_t len) {
-    mgpu_x509_noanchor_t* x = (mgpu_x509_noanchor_t*)ctx;
-    (*x->inner)->start_cert(x->inner, len);
-}
-static void mgpu_xwc_append(const br_x509_class** ctx, const unsigned char* buf, size_t len) {
-    mgpu_x509_noanchor_t* x = (mgpu_x509_noanchor_t*)ctx;
-    (*x->inner)->append(x->inner, buf, len);
-}
-static void mgpu_xwc_end_cert(const br_x509_class** ctx) {
-    mgpu_x509_noanchor_t* x = (mgpu_x509_noanchor_t*)ctx;
-    (*x->inner)->end_cert(x->inner);
-}
-static unsigned mgpu_xwc_end_chain(const br_x509_class** ctx) {
-    mgpu_x509_noanchor_t* x = (mgpu_x509_noanchor_t*)ctx;
-    unsigned r = (*x->inner)->end_chain(x->inner);
-    return (r == BR_ERR_X509_NOT_TRUSTED) ? 0U : r;
-}
-static const br_x509_pkey* mgpu_xwc_get_pkey(const br_x509_class* const* ctx, unsigned* usages) {
-    const mgpu_x509_noanchor_t* x = (const mgpu_x509_noanchor_t*)ctx;
-    return (*x->inner)->get_pkey(x->inner, usages);
+static void mgpu_blob_append(mgpu_blob_t* b, const void* data, size_t len) {
+    if (len == 0) return;
+    if (b->len + len + 1 > b->cap) {
+        size_t ncap = b->cap ? b->cap : 128;
+        while (ncap < b->len + len + 1) ncap *= 2;
+        unsigned char* nb = (unsigned char*)realloc(b->buf, ncap);
+        if (!nb) return;
+        b->buf = nb;
+        b->cap = ncap;
+    }
+    memcpy(b->buf + b->len, data, len);
+    b->len += len;
+    b->buf[b->len] = '\0';
 }
 
-static const br_x509_class MGPU_X509_NOANCHOR_VTABLE = {
-    sizeof(mgpu_x509_noanchor_t),
-    mgpu_xwc_start_chain,
-    mgpu_xwc_start_cert,
-    mgpu_xwc_append,
-    mgpu_xwc_end_cert,
-    mgpu_xwc_end_chain,
-    mgpu_xwc_get_pkey
-};
+static void mgpu_dn_append(void* ctx, const void* buf, size_t len) {
+    mgpu_blob_append((mgpu_blob_t*)ctx, buf, len);
+}
+
+static void mgpu_pem_dest_append(void* ctx, const void* buf, size_t len) {
+    mgpu_blob_append((mgpu_blob_t*)ctx, buf, len);
+}
+
+typedef struct {
+    br_x509_trust_anchor* items;
+    size_t count;
+    size_t cap;
+} mgpu_ta_list_t;
+
+static void mgpu_ta_clear(br_x509_trust_anchor* ta) {
+    if (!ta) return;
+    free(ta->dn.data);
+    ta->dn.data = NULL;
+    ta->dn.len = 0;
+    if (ta->pkey.key_type == BR_KEYTYPE_RSA) {
+        free(ta->pkey.key.rsa.n);
+        free(ta->pkey.key.rsa.e);
+        ta->pkey.key.rsa.n = NULL;
+        ta->pkey.key.rsa.e = NULL;
+    } else if (ta->pkey.key_type == BR_KEYTYPE_EC) {
+        free(ta->pkey.key.ec.q);
+        ta->pkey.key.ec.q = NULL;
+    }
+    ta->pkey.key_type = 0;
+}
+
+static unsigned char* mgpu_blob_dup(const void* src, size_t len) {
+    unsigned char* p = (unsigned char*)malloc(len ? len : 1);
+    if (p && len) memcpy(p, src, len);
+    return p;
+}
+
+/* Decode one DER certificate into a BearSSL trust anchor (subject DN + pubkey). */
+static int mgpu_cert_to_ta(const unsigned char* der, size_t der_len,
+                           br_x509_trust_anchor* ta) {
+    memset(ta, 0, sizeof(*ta));
+    br_x509_decoder_context dc;
+    mgpu_blob_t dn = {0};
+    br_x509_decoder_init(&dc, mgpu_dn_append, &dn);
+    br_x509_decoder_push(&dc, der, der_len);
+    const br_x509_pkey* pk = br_x509_decoder_get_pkey(&dc);
+    if (br_x509_decoder_last_error(&dc) != 0 || pk == NULL) {
+        free(dn.buf);
+        return 0;
+    }
+    ta->dn.data = dn.buf;
+    ta->dn.len = dn.len;
+    ta->flags = br_x509_decoder_isCA(&dc) ? BR_X509_TA_CA : 0;
+    if (pk->key_type == BR_KEYTYPE_RSA) {
+        ta->pkey.key_type = BR_KEYTYPE_RSA;
+        ta->pkey.key.rsa.n = mgpu_blob_dup(pk->key.rsa.n, pk->key.rsa.nlen);
+        ta->pkey.key.rsa.nlen = pk->key.rsa.nlen;
+        ta->pkey.key.rsa.e = mgpu_blob_dup(pk->key.rsa.e, pk->key.rsa.elen);
+        ta->pkey.key.rsa.elen = pk->key.rsa.elen;
+        if (!ta->pkey.key.rsa.n || !ta->pkey.key.rsa.e) {
+            mgpu_ta_clear(ta);
+            return 0;
+        }
+    } else if (pk->key_type == BR_KEYTYPE_EC) {
+        ta->pkey.key_type = BR_KEYTYPE_EC;
+        ta->pkey.key.ec.curve = pk->key.ec.curve;
+        ta->pkey.key.ec.q = mgpu_blob_dup(pk->key.ec.q, pk->key.ec.qlen);
+        ta->pkey.key.ec.qlen = pk->key.ec.qlen;
+        if (!ta->pkey.key.ec.q) {
+            mgpu_ta_clear(ta);
+            return 0;
+        }
+    } else {
+        mgpu_ta_clear(ta);
+        return 0;
+    }
+    return 1;
+}
+
+static int mgpu_ta_add_der(mgpu_ta_list_t* list, const unsigned char* der, size_t der_len) {
+    if (list->count >= MGPU_TA_MAX) return 0;
+    if (list->count == list->cap) {
+        size_t ncap = list->cap ? list->cap * 2 : 64;
+        br_x509_trust_anchor* ni =
+            (br_x509_trust_anchor*)realloc(list->items, ncap * sizeof(*ni));
+        if (!ni) return 0;
+        list->items = ni;
+        list->cap = ncap;
+    }
+    if (!mgpu_cert_to_ta(der, der_len, &list->items[list->count])) return 0;
+    list->count++;
+    return 1;
+}
+
+static void mgpu_ta_decode_pem(mgpu_ta_list_t* list, const unsigned char* src, size_t len) {
+    br_pem_decoder_context pc;
+    br_pem_decoder_init(&pc);
+    mgpu_blob_t der = {0};
+    const unsigned char* buf = src;
+    size_t rem = len;
+    int in_cert = 0;
+    int failed = 0;
+    int extra_nl = 1;
+    while (rem > 0 || extra_nl) {
+        if (rem == 0) {
+            buf = (const unsigned char*)"\n";
+            rem = 1;
+            extra_nl = 0;
+        }
+        size_t consumed = br_pem_decoder_push(&pc, buf, rem);
+        buf += consumed;
+        rem -= consumed;
+        switch (br_pem_decoder_event(&pc)) {
+        case BR_PEM_BEGIN_OBJ: {
+            const char* name = br_pem_decoder_name(&pc);
+            in_cert = (name != NULL &&
+                       (strcmp(name, "CERTIFICATE") == 0 ||
+                        strcmp(name, "X509 CERTIFICATE") == 0));
+            der.len = 0;
+            br_pem_decoder_setdest(&pc, mgpu_pem_dest_append, &der);
+            break;
+        }
+        case BR_PEM_END_OBJ:
+            if (in_cert && der.len > 0) {
+                (void)mgpu_ta_add_der(list, der.buf, der.len);
+            }
+            in_cert = 0;
+            der.len = 0;
+            break;
+        case BR_PEM_ERROR:
+            failed = 1;
+            break;
+        default:
+            break;
+        }
+        if (failed) break;
+        if (consumed == 0 && rem > 0) break;
+    }
+    free(der.buf);
+}
+
+static unsigned char* mgpu_read_entire_file(const char* path, size_t* out_len) {
+    struct stat st;
+    if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) return NULL;
+    if (st.st_size <= 0 || st.st_size > (16 * 1024 * 1024)) return NULL;
+    FILE* f = fopen(path, "rb");
+    if (!f) return NULL;
+    size_t sz = (size_t)st.st_size;
+    unsigned char* buf = (unsigned char*)malloc(sz);
+    if (!buf) {
+        fclose(f);
+        return NULL;
+    }
+    size_t rd = fread(buf, 1, sz, f);
+    fclose(f);
+    if (rd != sz) {
+        free(buf);
+        return NULL;
+    }
+    *out_len = sz;
+    return buf;
+}
+
+static int mgpu_ta_load_path(mgpu_ta_list_t* list, const char* path) {
+    if (!path || !path[0]) return 0;
+    struct stat st;
+    if (stat(path, &st) != 0) return 0;
+    size_t before = list->count;
+    if (S_ISDIR(st.st_mode)) {
+        DIR* dir = opendir(path);
+        if (!dir) return 0;
+        struct dirent* ent;
+        while ((ent = readdir(dir)) != NULL && list->count < MGPU_TA_MAX) {
+            if (ent->d_name[0] == '.') continue;
+            char fp[1024];
+            int n = snprintf(fp, sizeof(fp), "%s/%s", path, ent->d_name);
+            if (n <= 0 || (size_t)n >= sizeof(fp)) continue;
+            size_t flen = 0;
+            unsigned char* data = mgpu_read_entire_file(fp, &flen);
+            if (!data) continue;
+            mgpu_ta_decode_pem(list, data, flen);
+            free(data);
+        }
+        closedir(dir);
+    } else if (S_ISREG(st.st_mode)) {
+        size_t flen = 0;
+        unsigned char* data = mgpu_read_entire_file(path, &flen);
+        if (!data) return 0;
+        mgpu_ta_decode_pem(list, data, flen);
+        free(data);
+    }
+    return list->count > before;
+}
+
+static mgpu_ta_list_t g_ta_list = {0};
+static int g_ta_state = 0; /* 0 = uninitialised, 1 = ready, -1 = failed */
+static pthread_mutex_t g_ta_mu = PTHREAD_MUTEX_INITIALIZER;
+
+static void mgpu_ta_load_all(mgpu_ta_list_t* list) {
+    const char* env = getenv("MGPU_CA_BUNDLE");
+    if (env && env[0]) {
+        if (!mgpu_ta_load_path(list, env)) {
+            fprintf(stderr, "[mgpu-tls] MGPU_CA_BUNDLE=%s yielded no usable CA anchors\n", env);
+        }
+        return;
+    }
+    static const char* const candidates[] = {
+        "/etc/ssl/certs/ca-certificates.crt",
+        "/etc/pki/tls/certs/ca-certificates.crt",
+        "/etc/ssl/cert.pem",
+        "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",
+        "/apex/com.android.conscrypt/cacerts",
+        "/system/etc/security/cacerts",
+        "/system/security/cacerts",
+        NULL
+    };
+    for (int i = 0; candidates[i] != NULL; ++i) {
+        if (mgpu_ta_load_path(list, candidates[i])) break;
+    }
+}
+
+static int mgpu_trust_anchors_ready(void) {
+    pthread_mutex_lock(&g_ta_mu);
+    if (g_ta_state == 0) {
+        mgpu_ta_load_all(&g_ta_list);
+        g_ta_state = (g_ta_list.count > 0) ? 1 : -1;
+        if (g_ta_state < 0) {
+            fprintf(stderr, "[mgpu-tls] no system CA trust anchors found; HTTPS requests disabled (set MGPU_CA_BUNDLE)\n");
+        }
+    }
+    int ok = (g_ta_state == 1);
+    pthread_mutex_unlock(&g_ta_mu);
+    return ok;
+}
 
 typedef struct {
     char            host[64];
@@ -559,6 +783,7 @@ static size_t mgpu_https_request(const char* method,
                                  char* out_body, size_t out_cap,
                                  int timeout_ms) {
     out_body[0] = '\0';
+    if (!mgpu_trust_anchors_ready()) return 0;
     int fd = mgpu_connect_tcp(host, 443, timeout_ms);
     if (fd < 0) return 0;
 
@@ -571,9 +796,8 @@ static size_t mgpu_https_request(const char* method,
         return 0;
     }
 
-    br_ssl_client_init_full(&sc, &xc, NULL, 0);
-    mgpu_x509_noanchor_t xwc = { &MGPU_X509_NOANCHOR_VTABLE, &xc.vtable };
-    br_ssl_engine_set_x509(&sc.eng, &xwc.vtable);
+    br_ssl_client_init_full(&sc, &xc, g_ta_list.items, g_ta_list.count);
+    br_ssl_engine_set_x509(&sc.eng, &xc.vtable);
     br_ssl_engine_set_buffer(&sc.eng, iobuf, BR_SSL_BUFSIZE_BIDI, 1);
 
     unsigned char seed[32];
@@ -682,7 +906,8 @@ static size_t mgpu_https_get(const char* host, const char* path,
     return mgpu_https_request("GET", host, path, NULL, NULL, out_body, out_cap, timeout_ms);
 }
 
-/* Safely load API key from process env, MGPU_ENV_FILE, `/data/local/tmp/mgpu.env`, or `~/Desktop/aistudio-backend/.env` without logging */
+/* Load an API key only from the process environment or an explicit MGPU_ENV_FILE.
+ * Never reads ~/.env or unrelated repository .env files. */
 static int mgpu_load_api_key(const char* name, char* out, size_t cap) {
     out[0] = '\0';
     const char* ev = getenv(name);
@@ -690,45 +915,32 @@ static int mgpu_load_api_key(const char* name, char* out, size_t cap) {
         snprintf(out, cap, "%s", ev);
         return 1;
     }
-    char home_aistudio[512] = {0}, home_env[512] = {0};
-    const char* hm = getenv("HOME");
-    if (hm && hm[0]) {
-        snprintf(home_aistudio, sizeof(home_aistudio), "%s/Desktop/aistudio-backend/.env", hm);
-        snprintf(home_env, sizeof(home_env), "%s/.env", hm);
-    }
-    const char* candidates[4] = {
-        getenv("MGPU_ENV_FILE"),
-        "/data/local/tmp/mgpu.env",
-        home_aistudio[0] ? home_aistudio : NULL,
-        home_env[0] ? home_env : NULL
-    };
+    const char* env_file = getenv("MGPU_ENV_FILE");
+    if (!env_file || !env_file[0]) return 0;
+    FILE* f = fopen(env_file, "r");
+    if (!f) return 0;
     size_t nlen = strlen(name);
-    for (int ci = 0; ci < 4; ++ci) {
-        if (!candidates[ci] || !candidates[ci][0]) continue;
-        FILE* f = fopen(candidates[ci], "r");
-        if (!f) continue;
-        char line[512];
-        while (fgets(line, sizeof(line), f)) {
-            char* p = line;
-            while (*p == ' ' || *p == '\t') p++;
-            if (strncmp(p, "export ", 7) == 0) p += 7;
-            if (strncmp(p, name, nlen) == 0 && p[nlen] == '=') {
-                char* v = p + nlen + 1;
-                size_t len = strlen(v);
-                while (len > 0 && (v[len - 1] == '\n' || v[len - 1] == '\r' || v[len - 1] == ' ')) v[--len] = '\0';
-                if (len >= 2 && ((v[0] == '"' && v[len - 1] == '"') || (v[0] == '\'' && v[len - 1] == '\''))) {
-                    v[len - 1] = '\0';
-                    v++;
-                }
-                if (v[0]) {
-                    snprintf(out, cap, "%s", v);
-                    fclose(f);
-                    return 1;
-                }
+    char line[512];
+    while (fgets(line, sizeof(line), f)) {
+        char* p = line;
+        while (*p == ' ' || *p == '\t') p++;
+        if (strncmp(p, "export ", 7) == 0) p += 7;
+        if (strncmp(p, name, nlen) == 0 && p[nlen] == '=') {
+            char* v = p + nlen + 1;
+            size_t len = strlen(v);
+            while (len > 0 && (v[len - 1] == '\n' || v[len - 1] == '\r' || v[len - 1] == ' ')) v[--len] = '\0';
+            if (len >= 2 && ((v[0] == '"' && v[len - 1] == '"') || (v[0] == '\'' && v[len - 1] == '\''))) {
+                v[len - 1] = '\0';
+                v++;
+            }
+            if (v[0]) {
+                snprintf(out, cap, "%s", v);
+                fclose(f);
+                return 1;
             }
         }
-        fclose(f);
     }
+    fclose(f);
     return 0;
 }
 

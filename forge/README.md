@@ -15,18 +15,19 @@ It adapts `Qwen/Qwen3.5-0.8B` (`522 MB` `Q4_K_M`) and `Qwen/Qwen3.5-2B` (`1.26 G
 
 ## Evaluation results (`N = 1,514` items per run, `Q4_K_M` GGUF)
 
-Evaluated under the unified C11 native `<tools>` harness against stock `Default <think>` and fair iso-harness `No-Think` (`enable_thinking=False`) controls:
+Evaluated with the Python re-implementation of the native `<tools>` loop in `bench_industry.py` (`llama-server` chat completions + the C daemon's `/api/search` endpoint for retrieval; `calc` uses Python `Fraction`) against stock `Default <think>` and fair iso-harness `No-Think` (`enable_thinking=False`) controls:
 
 | Benchmark (`N`) | `0.8B Base` (`No-Think`) | `0.8B-v3` | `0.8B-v4` (`<think>`) | `2B Base` (`No-Think`) | `2B-v3` | `2B-v4` (`<think>`) | `2B-v4` (`No-Think`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Bamboogle** (`125`, SubEM / F1) | 12.80% / 5.3% | 10.40% / 8.6% | **19.20% / 12.5%** | **24.00%** / 8.2% | 14.80% / 16.4% | 19.20% / **12.6%** | 20.00% / 9.8% |
-| **Google FRAMES** (`150`, SubEM / F1) | **9.33%** / 7.9% | 6.00% / 7.4% | **9.33% / 9.6%** | 13.33% / **10.1%** | 10.00% / 13.0% | **14.00%** / 9.1% | 10.00% / 6.4% |
-| **BFCL v3 Live Simple** (`258`, AST) | 32.56% | 11.63% | **56.98%** | 57.36% | 37.60% | **67.44%** | 53.10% |
-| **BFCL v3 Irrelevance** (`240`, Abstain) | **94.17%** | 56.25% | 63.33% (`89.17%` full-LoRA) | 90.83% | 62.08% | 74.58% (`89.17%` full-LoRA) | **91.25%** |
-| **Google IFEval** (`541`, Strict / Loose) | **53.05% / 66.6%** | 16.82% / 30.3% | 40.48% / 54.7% | **66.17% / 78.3%** | **72.83%** / 81.3% | 56.01% / 70.3% | 60.44% / 74.8% |
-| **OpenAI GSM8K** (`200`, `calc` tool) | 36.50% | 18.50% | **47.50%** | 66.00% | **67.50%** | 66.00% | **67.50%** |
-| **6-benchmark unweighted mean** | **39.73%** | 28.41% | **39.47%** | **52.95%** | 44.14% | 49.54% | 50.38% |
-| **Suite GPU wall-clock time** | `550.8s` | `650.0s` | `782.8s` | `696.1s` | `759.9s` | `661.5s` | **`373.7s`** |
+| **Bamboogle** (`125`, SubEM / F1) | 12.80% / 5.3% | 10.40% / 8.6% | **19.20% / 12.5%** | **24.00%** / 8.2% | 23.20% / 16.4% | 19.20% / **12.6%** | 20.00% / 9.8% |
+| **Google FRAMES** (`150`, SubEM / F1) | 9.33% / 7.9% | 6.00% / 7.4% | **9.33% / 9.6%** | 13.33% / **10.1%** | 8.00% / 13.0% | **14.00%** / 9.1% | 10.00% / 6.4% |
+| **BFCL v3 Live Simple** (`258`, AST) | 32.56% | 50.00% | **56.98%** | 57.36% | 65.12% | **67.44%** | 53.10% |
+| **BFCL v3 Irrelevance** (`240`, Abstain) | **94.17%** | 63.75% | 63.33% | 90.83% | 74.17% | 74.58% | **91.25%** |
+| **Google IFEval** (`541`, Strict / Loose) | **53.05% / 66.6%** | 16.82% / 30.3% | 40.48% / 54.7% | **66.17% / 78.3%** | 40.85% / 53.2% | 56.01% / 70.3% | 60.44% / 74.8% |
+| **OpenAI GSM8K** (`200`, `calc` tool) | 36.50% | 23.50% | **47.50%** | 66.00% | 53.50% | 66.00% | **67.50%** |
+| **6-benchmark unweighted mean** | **39.73%** | 28.41% | 39.47% | **52.95%** | 44.14% | 49.54% | 50.38% |
+
+The summary table uses the top-level `bench/industry/industry_*.json` files and the WiSE-FT `0.5` configuration consistently. It omits wall-clock times because the baseline files include a warm-cache rerun (`*_v4fixed`) not comparable to the earlier cold-cache run; see `bench/industry/PROVENANCE.md` for the exact slug mapping and known provenance gaps (`_v4fixed` / `_wise05` / `_fixed` files are unscripted GPU-pod artifacts whose `total_elapsed_s` is inconsistent with the committed sequential harness).
 
 ## Commands
 

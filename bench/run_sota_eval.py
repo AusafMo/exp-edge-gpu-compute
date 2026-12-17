@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """
-run_sota_eval.py — Live On-Device Realme 8i Benchmark vs Frontier SOTA
+run_sota_eval.py — On-Device Realme 8i SMOKE TEST (N=10-15 per benchmark)
 
-Evaluates connected Android hardware (`http://127.0.0.1:8080` + `:8081` over ADB)
-head-to-head on official unmodified frontier benchmark slices (`official_sota_eval_60.json`):
+This is a small end-to-end plumbing smoke test, NOT a benchmark comparison
+against frontier models. It evaluates connected Android hardware
+(`http://127.0.0.1:8080` + `:8081` over ADB) on tiny slices
+(`official_sota_eval_60.json`):
   1. OpenAI SimpleQA (Short-Form Factuality)
   2. TIGER-Lab MMLU-Pro (10-Choice College/Graduate Reasoning, A..J)
   3. OpenAI GSM8K (Multi-Step Quantitative Reasoning)
 
-Compares:
-  - Naked On-Phone Model (`/v1/chat/completions`, zero tools, standard prompt)
-  - MGPU Raw-C Tools + Guided Reasoning (`/api/agent`: 179 KB C11 + static BearSSL
-    single-RTT Wikipedia BM25 line-pinpointer + <50 us 64-bit IEEE-754 C-FPU solver)
-  - Published Frontier SOTA Reference Scores:
-      * OpenAI o3, Gemini 2.5 Pro, DeepSeek-R1, Perplexity Sonar Reasoning Pro / Deep Research
+It compares the local naked model against the MGPU tool loop, and prints
+published frontier reference numbers only for scale context. Do not cite
+these N=10-15 percentages as benchmark results.
 """
 
 import json
@@ -308,11 +307,12 @@ def write_report(all_res: dict):
 
     lines = []
     lines.append("========================================================================================")
-    lines.append("  REALME 8i (6 GB RAM, MT6781 / Mali-G57) LIVE BENCHMARK VS FRONTIER CLOUD SOTA")
-    lines.append("  Tool Stack: 179 KB C11 + Static BearSSL Single-RTT Wiki BM25 + <50 us 64-bit C-FPU")
+    lines.append("  SMOKE TEST ONLY (N=10-15 per benchmark) — NOT A SOTA BENCHMARK COMPARISON")
+    lines.append("  Realme 8i (6 GB RAM, MT6781 / Mali-G57): local model vs local MGPU tool loop")
+    lines.append("  Frontier numbers below are published closed-book reference points for scale only.")
     lines.append("========================================================================================\n")
 
-    lines.append("1. HEAD-TO-HEAD ACCURACY (%) AGAINST PUBLISHED FRONTIER CLOUD SOTA")
+    lines.append("1. SMOKE-TEST ACCURACY (%) (N=10-15; DO NOT CITE AS A BENCHMARK)")
     lines.append("----------------------------------------------------------------------------------------")
     lines.append(f"{'System / Model':<46} | {'SimpleQA':>10} | {'MMLU-Pro':>10} | {'GSM8K':>10}")
     lines.append("-" * 88)

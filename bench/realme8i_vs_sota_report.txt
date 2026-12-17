@@ -1,9 +1,10 @@
 ========================================================================================
-  REALME 8i (6 GB RAM, MT6781 / Mali-G57) LIVE BENCHMARK VS FRONTIER CLOUD SOTA
-  Tool Stack: 179 KB C11 + Static BearSSL Single-RTT Wiki BM25 + <50 us 64-bit C-FPU
+  SMOKE TEST ONLY (N=10-15 per benchmark) — NOT A SOTA BENCHMARK COMPARISON
+  Realme 8i (6 GB RAM, MT6781 / Mali-G57): local model vs local MGPU tool loop
+  Frontier numbers below are published closed-book reference points for scale only.
 ========================================================================================
 
-1. HEAD-TO-HEAD ACCURACY (%) AGAINST PUBLISHED FRONTIER CLOUD SOTA
+1. SMOKE-TEST ACCURACY (%) (N=10-15; DO NOT CITE AS A BENCHMARK)
 ----------------------------------------------------------------------------------------
 System / Model                                 |   SimpleQA |   MMLU-Pro |      GSM8K
 ----------------------------------------------------------------------------------------

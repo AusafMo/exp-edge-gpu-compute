@@ -20,18 +20,19 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.local/bin:${PATH}"
 
 WORKDIR /workspace
-COPY third_party/bearssl-0.6.tar.gz /workspace/bearssl-0.6.tar.gz
 COPY include /workspace/include
 COPY src /workspace/src
 
-# Compile pure-C11 BearSSL + Rechen-Q64 edge supervisor (`mgpu-daemon-linux`, ~220 KB)
+# Fetch + verify BearSSL 0.6 and compile the C11 edge supervisor (`mgpu-daemon-linux`)
 RUN mkdir -p /workspace/build && \
-    tar -xzf /workspace/bearssl-0.6.tar.gz -C /workspace && \
-    make -C /workspace/bearssl-0.6 -j"$(nproc)" build/libbearssl.a && \
-    gcc -O3 -std=c11 -I/workspace/include -I/workspace/bearssl-0.6/inc \
-        /workspace/src/mgpu_phone_daemon.c /workspace/bearssl-0.6/build/libbearssl.a \
+    curl -fsSL https://bearssl.org/bearssl-0.6.tar.gz -o /tmp/bearssl-0.6.tar.gz && \
+    echo "6705bba1714961b41a728dfc5debbe348d2966c117649392f8c8139efc83ff14  /tmp/bearssl-0.6.tar.gz" | sha256sum -c - && \
+    tar -xzf /tmp/bearssl-0.6.tar.gz -C /tmp && \
+    make -C /tmp/bearssl-0.6 -j"$(nproc)" lib && \
+    gcc -O3 -std=c11 -Wall -Wextra -I/workspace/include -I/tmp/bearssl-0.6/inc \
+        /workspace/src/mgpu_phone_daemon.c /tmp/bearssl-0.6/build/libbearssl.a \
         -lpthread -lm -o /workspace/build/mgpu-daemon-linux && \
-    rm -rf /workspace/bearssl-0.6 /workspace/bearssl-0.6.tar.gz
+    rm -rf /tmp/bearssl-0.6 /tmp/bearssl-0.6.tar.gz
 
 WORKDIR /workspace/forge
 COPY forge/pyproject.toml forge/README.md ./

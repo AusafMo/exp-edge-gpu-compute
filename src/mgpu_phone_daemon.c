@@ -2,7 +2,7 @@
 /*
  * mgpu_phone_daemon.c — Bare-Metal C11 Edge AI Supervisor, Tool Engine & UI Host
  *
- * Listens on 0.0.0.0:8080 (surviving USB disconnect via SIGHUP ignore):
+ * Listens on 127.0.0.1:8080 (loopback only; survives USB disconnect via SIGHUP ignore):
  *   - Serves `/data/local/tmp/webui/index.html` & `/manifest.json` instantaneously.
  *   - `GET  /api/status`: Live `/proc/meminfo` MemAvailable, battery °C, `/dev/mali0` RW,
  *                         active model ID, and inference backend port (8081).
@@ -101,6 +101,12 @@ static const char* mgpu_webui_dir(void) {
 static const char* mgpu_server_bin(void) {
     const char* b = getenv("MGPU_SERVER_BIN");
     return (b && b[0]) ? b : "/data/local/tmp/llama-server-mgpu";
+}
+
+/* Hosted Serper/Firecrawl search is opt-in only (MGPU_ENABLE_HOSTED=1). */
+static int mgpu_hosted_enabled(void) {
+    const char* e = getenv("MGPU_ENABLE_HOSTED");
+    return e && (strcmp(e, "1") == 0 || strcasecmp(e, "true") == 0);
 }
 
 static long read_mem_avail_mb(void) {
@@ -255,7 +261,7 @@ static int start_model(const char* model_key, int mali_split) {
               "llama-server-mgpu",
               "-m", gguf_path,
               "--alias", alias,
-              "--host", "0.0.0.0",
+              "--host", "127.0.0.1",
               "--port", "8081",
               "-np", "1",
               "-fit", "off",
@@ -314,9 +320,6 @@ static void send_resp(int fd, int code, const char* status,
                         "HTTP/1.1 %d %s\r\n"
                         "Content-Type: %s\r\n"
                         "Content-Length: %zu\r\n"
-                        "Access-Control-Allow-Origin: *\r\n"
-                        "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n"
-                        "Access-Control-Allow-Headers: *\r\n"
                         "Cache-Control: no-store\r\n"
                         "Connection: close\r\n\r\n",
                         code, status, ctype, len);
@@ -669,7 +672,8 @@ static void handle_agent_post(int cfd, const char* body) {
     }
     int do_search = json_get_bool_field(body, "search", 1);
     if (strcasecmp(search_mode, "off") == 0) do_search = 0;
-    int allow_hosted = (strcasecmp(search_mode, "hosted") == 0 || strcasecmp(search_mode, "firecrawl") == 0);
+    int allow_hosted = mgpu_hosted_enabled() &&
+                       (strcasecmp(search_mode, "hosted") == 0 || strcasecmp(search_mode, "firecrawl") == 0);
     int do_reason = json_get_bool_field(body, "reason", 1);
 
     if (prompt[0] == '\0') {
@@ -1370,7 +1374,8 @@ static void handle_client(int cfd) {
         char q[512] = {0}, sm[24] = {0}, q_used[256] = {0};
         json_get_str_field(body, "q", q, sizeof(q));
         json_get_str_field(body, "search_mode", sm, sizeof(sm));
-        int allow_h = (strcasecmp(sm, "hosted") == 0 || strcasecmp(sm, "firecrawl") == 0);
+        int allow_h = mgpu_hosted_enabled() &&
+                      (strcasecmp(sm, "hosted") == 0 || strcasecmp(sm, "firecrawl") == 0);
         char* ev = (char*)malloc(6144U);
         char* esc_ev = (char*)malloc(12288U);
         char* json = (char*)malloc(14336U);
@@ -1439,7 +1444,7 @@ int main(int argc, char** argv) {
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family      = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     addr.sin_port        = htons((uint16_t)port);
 
     if (bind(sfd, (struct sockaddr*)&addr, sizeof(addr)) < 0) return 1;

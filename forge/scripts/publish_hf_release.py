@@ -97,14 +97,6 @@ def build_benchmark_markdown_table(ind_dir: Path) -> tuple[str, dict[str, dict[s
             f"{_fmt_pct(m_2b_nt, *path)} | {_fmt_pct(m_2b_v3, *path)} | **{_fmt_pct(m_2b_v4, *path)}** | **{_fmt_pct(m_2b_v4_nt, *path)}** |"
         )
 
-    def _t(m: dict[str, Any]) -> str:
-        return f"{m.get('total_elapsed_s', 0):.1f}s" if m else "-"
-
-    lines.append(
-        f"| Suite GPU wall-clock time (`1,514` items) | {_t(m_08_nt)} | {_t(m_08_v3)} | {_t(m_08_v4)} | "
-        f"{_t(m_2b_nt)} | {_t(m_2b_v3)} | {_t(m_2b_v4)} | {_t(m_2b_v4_nt)} |"
-    )
-
     return "\n".join(lines), {
         "2b_v4": m_2b_v4,
         "2b_v4_nt": m_2b_v4_nt,
@@ -177,7 +169,8 @@ def build_model_card(
             f"> **Newer checkpoint available:** [`{hf_namespace}/{v4_target}`]"
             f"(https://huggingface.co/{hf_namespace}/{v4_target}) unifies on native OpenAI `<tools>`, "
             f"adds 850 decontaminated trajectories + 50/50 WiSE-FT interpolation, and lifts macro score from "
-            f"`44.14% -> 50.38%` (`2B`) and `28.41% -> 39.47%` (`0.8B`).\n\n"
+            f"`44.14% -> 49.54%` (`<think>`) / `50.38%` (`No-Think`) on `2B`, and "
+            f"`28.41% -> 39.47%` (`<think>`) / `37.90%` (`No-Think`) on `0.8B`.\n\n"
         )
 
     gguf_fn = f"inkling-2-distill-{size_label.lower()}-{version_tag}-q4_k_m.gguf"
@@ -219,15 +212,15 @@ tags:
 
 ## Evaluation against fair `No-Think` iso-harness base controls (`N = 1,514` items/run)
 
-Evaluated in `Q4_K_M` GGUF (`temperature = 0.0`) under the identical C11 BearSSL `mgpu-daemon` + `llama-server` native `<tools>` harness:
+Evaluated in `Q4_K_M` GGUF (`temperature = 0.0`) with the Python re-implementation of the native `<tools>` loop in `bench_industry.py` (`llama-server` chat completions + the C daemon's `/api/search` endpoint for retrieval; `calc` uses Python `Fraction`) against the same stock controls. The table uses the WiSE-FT `0.5` checkpoint for every `v4` column; `total_elapsed_s` is omitted because the baseline files include a warm-cache rerun (`*_v4fixed`) that is not comparable to the cold-cache run. See the repository's `bench/industry/PROVENANCE.md` for details:
 
 {bench_table}
 
 ### Where `v4` improves and where it trades off
 
-- **`0.8B-v4` (`522 MB`) beats `0.8B-Base (No-Think)` on 4 of 6 benchmarks:** `BFCL Live Simple` rises `+24.42 pts` (`32.56% -> 56.98%`, matching `2B-Base`), `GSM8K` rises `+11.00 pts` (`36.50% -> 47.50%`), `Bamboogle` rises `+6.40 pts` (`12.80% -> 19.20%`, `2.35x` F1), and `FRAMES` matches `9.33%` (`9.6%` vs `7.9%` F1), lifting `0.8B` macro `+11.06 pts` over `v3` (`28.41% -> 39.47%`).
-- **`2B-v4` (`1.26 GB`) lifts macro `+6.24 pts` over `v3` (`44.14% -> 50.38%`):** `BFCL Live Simple` reaches `67.44%` (`+10.08 pts` over `2B-Base No-Think`), `FRAMES` reaches `14.00%`, `GSM8K` reaches `67.50%`, and `BFCL Irrelevance` recovers from `v3`'s `62.08%` up to `91.25%` (`96.67%` on full-LoRA `No-Think`).
-- **Trade-off on standalone prose formatting (`IFEval`):** Adapting `0.8B` and `2B` models on `850` tool trajectories still costs `5.73 pts` on `2B` `IFEval` (`60.44%` vs `66.17%`) and `5.55` to `12.57 pts` on `0.8B` `IFEval`. Workloads focused on strict copywriting constraints without tools are better served by stock `{base_model}` with `enable_thinking=False`.
+- **`0.8B-v4` (`522 MB`) beats `0.8B-Base (No-Think)` on 3 of 6 benchmarks and ties 1:** `BFCL Live Simple` rises `+24.42 pts` (`32.56% -> 56.98%`), `GSM8K` rises `+11.00 pts` (`36.50% -> 47.50%`), `Bamboogle` rises `+6.40 pts` (`12.80% -> 19.20%`, F1 `5.3% -> 12.5%`), and `FRAMES` matches `9.33%` (`9.6%` vs `7.9%` F1). It loses `IFEval` prompt-strict (`53.05% -> 40.48%`) and `BFCL Irrelevance` (`94.17% -> 63.33%`). Macro: `39.47%` (`<think>`) / `37.90%` (`No-Think`) vs `39.73%` base (`+11.06 pts` over `v3`'s `28.41%` for `<think>`).
+- **`2B-v4` (`1.26 GB`) reaches `49.54%` (`<think>`) / `50.38%` (`No-Think`) macro vs `v3`'s `44.14%` (`+5.40` / `+6.24`), but remains below `2B-Base (No-Think)` `52.95%`:** `BFCL Live Simple` reaches `67.44%` (`<think>`; `+2.32 pts` over `v3`'s `65.12%`, `+10.08 pts` over `2B-Base No-Think`), `FRAMES` reaches `14.00%`, `GSM8K` reaches `67.50%` (`No-Think`) / `66.00%` (`<think>`), and `BFCL Irrelevance` goes from `v3`'s `74.17%` to `74.58%` (`<think>`) / `91.25%` (`No-Think`).
+- **Trade-off on standalone prose formatting (`IFEval`):** Adapting `0.8B` and `2B` models on `850` tool trajectories still costs `5.73 pts` on `2B` `IFEval` (`v4 No-Think` `60.44%` vs `Base No-Think` `66.17%`; `v4 <think>` `56.01%`, `-10.16 pts`) and `5.55` to `12.57 pts` on `0.8B` `IFEval` (`Base No-Think` `53.05%` vs `v4 No-Think` `47.50%` and `v4 <think>` `40.48%`). Workloads focused on strict copywriting constraints without tools are better served by stock `{base_model}` with `enable_thinking=False`.
 
 ## Quickstart (`llama.cpp` and `transformers`)
 
@@ -316,7 +309,7 @@ def push_cards_and_benchmarks(repo_root: Path, hf_ns: str, token: str) -> None:
             path_in_repo="README.md",
             repo_id=rid,
             repo_type="model",
-            commit_message="Publish Wave-4 (v4) model cards with symmetric No-Think iso-harness evaluation",
+            commit_message="Correct v3/score narrative and publish symmetric No-Think iso-harness evaluation",
         )
         if v_tag == "v4":
             for legal_fn in ("LICENSE", "NOTICE"):
