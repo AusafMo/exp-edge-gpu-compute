@@ -27,7 +27,7 @@ Evaluated with the Python re-implementation of the native `<tools>` loop in `ben
 | **OpenAI GSM8K** (`200`, `calc` tool) | 36.50% | 23.50% | **47.50%** | 66.00% | 53.50% | 66.00% | **67.50%** |
 | **6-benchmark unweighted mean** | **39.73%** | 28.41% | 39.47% | **52.95%** | 44.14% | 49.54% | 50.38% |
 
-The summary table uses the top-level `bench/industry/industry_*.json` files and the WiSE-FT `0.5` configuration consistently. It omits wall-clock times because the baseline files include a warm-cache rerun (`*_v4fixed`) not comparable to the earlier cold-cache run; see `bench/industry/PROVENANCE.md` for the exact slug mapping and known provenance gaps (`_v4fixed` / `_wise05` / `_fixed` files are unscripted GPU-pod artifacts whose `total_elapsed_s` is inconsistent with the committed sequential harness).
+The summary table uses the top-level `bench/industry/industry_*.json` files and the WiSE-FT `0.5` configuration consistently. It omits wall-clock times because the baseline files mix runs with very different timings (696.1s vs 173.2s on 2B; 550.8s vs 119.8s on 0.8B) against the same unpinned search cache. See `bench/industry/PROVENANCE.md` for the exact slug mapping and known provenance gaps: the final WiSE-FT `0.5` outputs, `_v4fixed` baselines, `_wise05*` snapshots, `_fixed`/`*_fulllora`, and the first Full-LoRA snapshots are unscripted GPU-pod artifacts (`remote_wave4_run.sh` as committed fuses with the default `--wise-alpha 1.0`), and `_v4fixed` / `_fixed` have `total_elapsed_s` inconsistent with the committed sequential harness.
 
 ## Commands
 

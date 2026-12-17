@@ -212,7 +212,7 @@ tags:
 
 ## Evaluation against fair `No-Think` iso-harness base controls (`N = 1,514` items/run)
 
-Evaluated in `Q4_K_M` GGUF (`temperature = 0.0`) with the Python re-implementation of the native `<tools>` loop in `bench_industry.py` (`llama-server` chat completions + the C daemon's `/api/search` endpoint for retrieval; `calc` uses Python `Fraction`) against the same stock controls. The table uses the WiSE-FT `0.5` checkpoint for every `v4` column; `total_elapsed_s` is omitted because the baseline files include a warm-cache rerun (`*_v4fixed`) that is not comparable to the cold-cache run. See the repository's `bench/industry/PROVENANCE.md` for details:
+Evaluated in `Q4_K_M` GGUF (`temperature = 0.0`) with the Python re-implementation of the native `<tools>` loop in `bench_industry.py` (`llama-server` chat completions + the C daemon's `/api/search` endpoint for retrieval; `calc` uses Python `Fraction`) against the same stock controls. The table uses the WiSE-FT `0.5` checkpoint for every `v4` column; `total_elapsed_s` is omitted because the committed baseline runs disagree by ~4–4.6x in wall time against an unpinned search cache, and unscripted `_v4fixed`/`_fixed` artifacts have timings inconsistent with the sequential harness. See the repository's `bench/industry/PROVENANCE.md` for details:
 
 {bench_table}
 
