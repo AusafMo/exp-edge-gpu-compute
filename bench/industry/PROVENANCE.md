@@ -16,8 +16,10 @@ native OpenAI `<tools>` agent loop:
 - `calc` tool calls now go to the C daemon's `/api/calc` endpoint (`mgpu_rechen_eval_expr_str`
   in `include/mgpu_rechen.h`); Python `fractions.Fraction` remains only as a fallback
   if the daemon is unreachable or rejects a syntax the C parser does not cover
-  (e.g. modulo). The committed 2026-12-15/16 JSON scores predate this switch and
-  were computed with Python `Fraction`. The C daemon's `/api/agent` loop is still
+  (e.g. modulo). GSM8K inline `<<expr>>` bracket grading in the benchmark also
+  routes expression evaluation through `/api/calc` when a daemon URL is supplied.
+  The committed 2026-12-15/16 JSON scores predate this switch and were computed
+  with Python `Fraction`. The C daemon's `/api/agent` loop is still
   not used by the 1,514-item suite.
 - The grading code for IFEval/BFCL/Bamboogle/FRAMES/GSM8K lives in
   `bench_industry.py`, `ifeval_verifier.py`, and `bench_2g.py` (Python), not the

@@ -15,6 +15,7 @@ Reports:
 """
 
 from __future__ import annotations
+from typing import Any
 
 import json
 import re
@@ -92,8 +93,16 @@ def grade_mmlu_pro(pred: str, gold: str) -> tuple[bool, str]:
     return (let == gold.strip().upper(), let)
 
 
-def eval_rational_and_grade_gsm8k(pred: str, gold: str) -> tuple[bool, str, int]:
-    """Evaluates `<<expr = ...>>` via exact rational arithmetic (mirroring C `Rechen-Q64`) and grades final number."""
+def eval_rational_and_grade_gsm8k(
+    pred: str,
+    gold: str,
+    expr_eval: Any = None,
+) -> tuple[bool, str, int]:
+    """Evaluates `<<expr = ...>>` via exact rational arithmetic (mirroring C `Rechen-Q64`) and grades final number.
+
+    `expr_eval(expr) -> str | None` may be supplied to route bracket evaluation
+    through the C daemon `/api/calc`; default uses Python `Fraction`.
+    """
     after = pred.split("</think>")[-1]
     all_exprs = re.findall(r"<<([^>]{1,120})>>", pred)
     verified_vals: list[str] = []
@@ -101,6 +110,14 @@ def eval_rational_and_grade_gsm8k(pred: str, gold: str) -> tuple[bool, str, int]
         expr = inside.split("=")[0].strip()
         if not re.fullmatch(r"[0-9\.\+\-\*\/\(\)\s]+", expr):
             continue
+        if expr_eval is not None:
+            try:
+                v_str = expr_eval(expr)
+                if v_str and not str(v_str).startswith("error"):
+                    verified_vals.append(str(v_str))
+                continue
+            except Exception:
+                pass
         try:
             f_expr = re.sub(r"\d+(?:\.\d+)?", lambda nm: f"Fraction('{nm.group(0)}')", expr)
             val = eval(f_expr, {"__builtins__": {}}, {"Fraction": Fraction})

@@ -1168,7 +1168,9 @@ def run_industry_benchmark_suite(
                 cnt = cnt_clean
                 break
             combined = f"<think>\n{rsn}\n</think>\n{cnt}" if rsn else cnt
-            ok, pred_num, n_expr = eval_rational_and_grade_gsm8k(combined, gold)
+            ok, pred_num, n_expr = eval_rational_and_grade_gsm8k(
+                combined, gold, expr_eval=lambda e: _eval_rechen_expr_str(e, daemon_url=daemon_url)
+            )
             return {
                 "idx": idx,
                 "gold": gold,

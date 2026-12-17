@@ -136,6 +136,13 @@ class TestInklingForge(unittest.TestCase):
         self.assertTrue(ok_g)
         self.assertEqual(num, "180")
         self.assertEqual(br, 1)
+        # Optional callback path (e.g. C daemon /api/calc)
+        ok_cb, num_cb, br_cb = eval_rational_and_grade_gsm8k(
+            "Step: <<12 * 15 = 0>>", "180", expr_eval=lambda e: "180" if e == "12 * 15" else None
+        )
+        self.assertTrue(ok_cb)
+        self.assertEqual(num_cb, "180")
+        self.assertEqual(br_cb, 1)
 
     def test_multiturn_search_r1_loss_masking_and_abstention(self) -> None:
         from transformers import AutoTokenizer
