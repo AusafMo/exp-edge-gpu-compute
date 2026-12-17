@@ -43,6 +43,8 @@ from huggingface_hub import hf_hub_download
 
 from .bench_2g import eval_rational_and_grade_gsm8k
 from .ifeval_verifier import grade_ifeval_item
+from .official_bfcl.ast_checker import ast_checker as _bfcl_official_ast_checker
+from .official_bfcl.enums import Language as _BfclLanguage
 from .multiturn import _eval_and_fix_rational_brackets, format_agent_sys
 
 
@@ -671,42 +673,40 @@ def _values_match_bfcl(pred_v: Any, allowed_list: list[Any]) -> bool:
     return False
 
 
-def grade_bfcl_simple_ast(parsed_calls: list[dict[str, Any]], ground_truth: list[dict[str, Any]]) -> bool:
-    """Official BFCL Simple AST evaluation against `possible_answer/BFCL_v3_simple.json`."""
-    if len(parsed_calls) != len(ground_truth):
-        return False
-    for call, gt_entry in zip(parsed_calls, ground_truth):
-        if len(gt_entry) != 1:
-            return False
-        gt_fname, gt_params = next(iter(gt_entry.items()))
-        if call.get("name") != gt_fname:
-            return False
-        pred_args = call.get("arguments") or {}
-        # Reject unknown/hallucinated parameter names
-        for pk in pred_args:
-            if pk not in gt_params:
-                return False
-        # Check every ground-truth parameter
-        for pk, allowed_vals in gt_params.items():
-            is_optional = "" in allowed_vals or None in allowed_vals
-            if pk not in pred_args:
-                if not is_optional:
-                    return False
-            else:
-                if not _values_match_bfcl(pred_args[pk], allowed_vals):
-                    return False
-    return True
+def grade_bfcl_simple_ast(
+    parsed_calls: list[dict[str, Any]],
+    ground_truth: list[dict[str, Any]],
+    functions_schema: list[dict[str, Any]],
+) -> bool:
+    """Grade BFCL Live Simple via the vendored official `ast_checker` (Apache-2.0)."""
+    model_output = [
+        {str(c.get("name", "")): dict(c.get("arguments") or {})} for c in parsed_calls
+    ]
+    res = _bfcl_official_ast_checker(
+        list(functions_schema),
+        model_output,
+        ground_truth,
+        _BfclLanguage.PYTHON,
+        "live_simple",
+        "MoAusaf/Inkling-2-Distill-Qwen3.5-v3-FC",
+    )
+    return bool(res.get("valid"))
 
 
-def format_bfcl_submission_result(parsed_calls: list[dict[str, Any]], raw_fallback: str) -> Any:
-    """Formats parsed calls as Python call strings `[func(k=v, ...)]` per `bfcl-eval` leaderboard format."""
+def format_bfcl_submission_result(parsed_calls: list[dict[str, Any]], raw_fallback: str) -> str:
+    """Export in the official Qwen35FC result format: a raw response string.
+
+    The official `Qwen35FCHandler.decode_ast` expects `<tool_call>` blocks containing
+    JSON `{"name": ..., "arguments": ...}` (or plain text when no call was parsed).
+    Parsed calls are serialized back to that format so `bfcl-eval` reproduces them.
+    """
     if not parsed_calls:
         return raw_fallback.split("</think>")[-1].strip()
-    out_strs: list[str] = []
+    blocks: list[str] = []
     for c in parsed_calls:
-        kws = ", ".join(f"{k}={repr(v)}" for k, v in (c.get("arguments") or {}).items())
-        out_strs.append(f"{c['name']}({kws})")
-    return out_strs
+        payload = {"name": c.get("name", ""), "arguments": c.get("arguments") or {}}
+        blocks.append("<tool_call>\n" + json.dumps(payload, ensure_ascii=False) + "\n</tool_call>")
+    return "\n".join(blocks)
 
 
 # ==============================================================================
@@ -988,7 +988,7 @@ def run_industry_benchmark_suite(
             toks = int((res.get("usage") or {}).get("completion_tokens") or 0)
             calls = parse_qwen35_tool_calls(cnt, msg.get("tool_calls"), funcs)
             gt = sa_map.get(row["id"], [])
-            ast_ok = grade_bfcl_simple_ast(calls, gt)
+            ast_ok = grade_bfcl_simple_ast(calls, gt, funcs)
             return {
                 "id": row["id"],
                 "ast_ok": ast_ok,

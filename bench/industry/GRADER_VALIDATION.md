@@ -86,6 +86,48 @@ placeholder", while the google-research repository's `data/input_data.jsonl` say
 benchmark uses the HF dataset, so validation uses the HF dataset rows to match the
 evaluated prompts.
 
+## BFCL validation (Live Simple AST + Irrelevance)
+
+Date: 2026-12-18. Compared the in-repo BFCL path against the official BFCL repo's
+`Qwen35FCHandler` + `ast_checker` on all **16 committed BFCL result files**
+(8 models × 258 live-simple + 240 irrelevance).
+
+### Result-format bug in the old exports
+
+The old `format_bfcl_submission_result()` stored parsed calls as Python call
+strings (`["func(k=v)"]`), but the official `Qwen35FCHandler.decode_ast()` expects
+a raw response string with `<tool_call>` JSON/XML blocks. Running the official
+evaluator on the old files as-is produced **0.00% live-simple** and **100.00%
+irrelevance** for every model (the decoder returned `[]` for every list result).
+Fixed by exporting parsed calls as official `<tool_call>{json}</tool_call>` blocks
+(or raw text when no call was parsed) and re-exporting all 16 committed result
+files in that format.
+
+### Official AST checker vs the old homegrown AST grader
+
+After adopting the official `ast_checker` (vendored, Apache-2.0) and the official
+export format, in-repo and official scores agree with **0 mismatches** on all
+`4,128` evaluated items. The old homegrown `grade_bfcl_simple_ast` had been too
+strict in several cases (notably dictionary/list/string matching); Irrelevance was
+unaffected (0 mismatches both before and after):
+
+| Model | Old live-simple AST | Official live-simple AST | Old / official Irrelevance |
+| :--- | :---: | :---: | :---: |
+| `inkling_0_8b_v2` | 21.32 | 22.48 | 71.67 / 71.67 |
+| `inkling_0_8b_v3` | 50.00 | 51.94 | 63.75 / 63.75 |
+| `inkling_2b_v2` | 37.60 | 39.53 | 82.92 / 82.92 |
+| `inkling_2b_v3` | 65.12 | 68.99 | 74.17 / 74.17 |
+| `qwen35_0_8b_base` | 53.88 | 56.59 | 71.67 / 71.67 |
+| `qwen35_0_8b_base_nothink` | 34.11 | 36.82 | 94.58 / 94.58 |
+| `qwen35_2b_base` | 65.50 | 68.22 | 80.00 / 80.00 |
+| `qwen35_2b_base_nothink` | 56.59 | 58.91 | 90.42 / 90.42 |
+
+Old homegrown BFCL AST scores will change on re-run; committed JSON values should
+be treated as old-grader numbers until rescored (v4 BFCL response files live on
+the HF dataset under `eval_wave4_v4/submissions/` and were not re-scored here).
+Raw validation data: `bench/industry/grader_validation_bfcl.json`; script:
+`forge/scripts/validate_bfcl_official.py`.
+
 ## Reproduce
 
 ```bash

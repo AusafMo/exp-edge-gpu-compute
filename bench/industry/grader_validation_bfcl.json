@@ -1,0 +1,158 @@
+{
+  "official_source": "/Users/mohammadausaf/Desktop/mobile-gpu-compute/forge/bfcl_gorilla_pr/berkeley-function-call-leaderboard",
+  "note": "Committed result files are now in official Qwen35FC raw-response format; local path uses parse_qwen35_tool_calls + vendored official ast_checker; official path uses Qwen35FCHandler.decode_ast + official ast_checker.",
+  "models": [
+    {
+      "model_slug": "inkling_0_8b_v2",
+      "live_simple": {
+        "n": 258,
+        "local_acc_pct": 22.48,
+        "official_acc_pct": 22.48,
+        "committed_json_acc_pct": 21.32,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      },
+      "irrelevance": {
+        "n": 240,
+        "local_acc_pct": 71.67,
+        "official_acc_pct": 71.67,
+        "committed_json_acc_pct": 71.67,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      }
+    },
+    {
+      "model_slug": "inkling_0_8b_v3",
+      "live_simple": {
+        "n": 258,
+        "local_acc_pct": 51.94,
+        "official_acc_pct": 51.94,
+        "committed_json_acc_pct": 50.0,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      },
+      "irrelevance": {
+        "n": 240,
+        "local_acc_pct": 63.75,
+        "official_acc_pct": 63.75,
+        "committed_json_acc_pct": 63.75,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      }
+    },
+    {
+      "model_slug": "inkling_2b_v2",
+      "live_simple": {
+        "n": 258,
+        "local_acc_pct": 39.53,
+        "official_acc_pct": 39.53,
+        "committed_json_acc_pct": 37.6,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      },
+      "irrelevance": {
+        "n": 240,
+        "local_acc_pct": 82.92,
+        "official_acc_pct": 82.92,
+        "committed_json_acc_pct": 82.92,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      }
+    },
+    {
+      "model_slug": "inkling_2b_v3",
+      "live_simple": {
+        "n": 258,
+        "local_acc_pct": 68.99,
+        "official_acc_pct": 68.99,
+        "committed_json_acc_pct": 65.12,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      },
+      "irrelevance": {
+        "n": 240,
+        "local_acc_pct": 74.17,
+        "official_acc_pct": 74.17,
+        "committed_json_acc_pct": 74.17,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      }
+    },
+    {
+      "model_slug": "qwen35_0_8b_base",
+      "live_simple": {
+        "n": 258,
+        "local_acc_pct": 56.59,
+        "official_acc_pct": 56.59,
+        "committed_json_acc_pct": 53.88,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      },
+      "irrelevance": {
+        "n": 240,
+        "local_acc_pct": 71.67,
+        "official_acc_pct": 71.67,
+        "committed_json_acc_pct": 71.67,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      }
+    },
+    {
+      "model_slug": "qwen35_0_8b_base_nothink",
+      "live_simple": {
+        "n": 258,
+        "local_acc_pct": 36.82,
+        "official_acc_pct": 36.82,
+        "committed_json_acc_pct": 34.11,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      },
+      "irrelevance": {
+        "n": 240,
+        "local_acc_pct": 94.58,
+        "official_acc_pct": 94.58,
+        "committed_json_acc_pct": 94.58,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      }
+    },
+    {
+      "model_slug": "qwen35_2b_base",
+      "live_simple": {
+        "n": 258,
+        "local_acc_pct": 68.22,
+        "official_acc_pct": 68.22,
+        "committed_json_acc_pct": 65.5,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      },
+      "irrelevance": {
+        "n": 240,
+        "local_acc_pct": 80.0,
+        "official_acc_pct": 80.0,
+        "committed_json_acc_pct": 80.0,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      }
+    },
+    {
+      "model_slug": "qwen35_2b_base_nothink",
+      "live_simple": {
+        "n": 258,
+        "local_acc_pct": 58.91,
+        "official_acc_pct": 58.91,
+        "committed_json_acc_pct": 56.59,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      },
+      "irrelevance": {
+        "n": 240,
+        "local_acc_pct": 90.42,
+        "official_acc_pct": 90.42,
+        "committed_json_acc_pct": 90.42,
+        "n_mismatches": 0,
+        "mismatch_examples": []
+      }
+    }
+  ]
+}

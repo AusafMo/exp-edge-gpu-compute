@@ -215,6 +215,7 @@ class TestInklingForge(unittest.TestCase):
                         "height": {"type": "integer"},
                         "unit": {"type": "string"},
                     },
+                    "required": ["base", "height"],
                 },
             }
         ]
@@ -229,9 +230,9 @@ class TestInklingForge(unittest.TestCase):
         self.assertEqual(calls[0]["name"], "calculate_triangle_area")
         self.assertEqual(calls[0]["arguments"]["base"], 10)
         gt = [{"calculate_triangle_area": {"base": [10], "height": [5], "unit": ["units", ""]}}]
-        self.assertTrue(grade_bfcl_simple_ast(calls, gt))
+        self.assertTrue(grade_bfcl_simple_ast(calls, gt, schema))
         # Wrong value fails AST check
-        self.assertFalse(grade_bfcl_simple_ast([{"name": "calculate_triangle_area", "arguments": {"base": 9, "height": 5}}], gt))
+        self.assertFalse(grade_bfcl_simple_ast([{"name": "calculate_triangle_area", "arguments": {"base": 9, "height": 5}}], gt, schema))
 
         # 3. Official Google IFEval Verifiers (Strict & Loose)
         g_if = grade_ifeval_item(

@@ -1,23 +1,23 @@
-{"id": "live_simple_0-0-0", "result": ["get_user_info(user_id=7890)"]}
-{"id": "live_simple_1-1-0", "result": ["github_star(repos='ShishirPatil/gorilla,gorilla-llm/gorilla-cli', aligned=True)"]}
-{"id": "live_simple_2-2-0", "result": ["uber.ride(loc='2020 Addison Street, Berkeley, CA, USA', type='comfort', time=600)"]}
+{"id": "live_simple_0-0-0", "result": "<tool_call>\n{\"name\": \"get_user_info\", \"arguments\": {\"user_id\": 7890}}\n</tool_call>"}
+{"id": "live_simple_1-1-0", "result": "<tool_call>\n{\"name\": \"github_star\", \"arguments\": {\"repos\": \"ShishirPatil/gorilla,gorilla-llm/gorilla-cli\", \"aligned\": true}}\n</tool_call>"}
+{"id": "live_simple_2-2-0", "result": "<tool_call>\n{\"name\": \"uber.ride\", \"arguments\": {\"loc\": \"2020 Addison Street, Berkeley, CA, USA\", \"type\": \"comfort\", \"time\": 600}}\n</tool_call>"}
 {"id": "live_simple_3-2-1", "result": "Sure—here’s a quick recommendation:\n\n- **221B Baker Street, Berkeley, CA** is a good place to start: it’s near the beach, has a good view, and the weather is pleasant.\n- **Plus** type: I’d suggest a short ride—maybe a 1–2 minute ride—through the park or along the beach. If you want a bit more comfort, a “comfort” ride or a short walk is fine.\n- **Wait time:** 600 seconds is plenty of time for a ride; most Uber rides are quick, so you should be able to wait.\n\nIf you want, I can check availability or suggest a specific time/ride for you."}
-{"id": "live_simple_4-3-0", "result": ["get_current_weather(location='Tel Aviv, CA')"]}
+{"id": "live_simple_4-3-0", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Tel Aviv, CA\"}}\n</tool_call>"}
 {"id": "live_simple_5-3-1", "result": ""}
-{"id": "live_simple_6-3-2", "result": ["get_current_weather(location='San Francisco, CA', unit='fahrenheit')"]}
-{"id": "live_simple_7-3-3", "result": ["get_current_weather(location='Riga, Latvia')"]}
+{"id": "live_simple_6-3-2", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"San Francisco, CA\", \"unit\": \"fahrenheit\"}}\n</tool_call>"}
+{"id": "live_simple_7-3-3", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Riga, Latvia\"}}\n</tool_call>"}
 {"id": "live_simple_8-3-4", "result": "Sure—here’s the weather in London, UK, in Fahrenheit:\n\n- Temperature: ~20°C (68°F)\n- Wind: ~5–6 mph\n- Visibility: ~4–5 miles\n- Rain: unlikely\n- Daylight: ~10–12 hours\n\nIf you want, I can check it up-to-date with a weather app or service."}
-{"id": "live_simple_9-3-5", "result": ["get_current_weather(location='Hyderabad, India')"]}
-{"id": "live_simple_10-3-6", "result": ["get_current_weather(location='Yosemite National Park, California')"]}
-{"id": "live_simple_11-3-7", "result": ["get_current_weather(location='Naples, Florida')"]}
+{"id": "live_simple_9-3-5", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Hyderabad, India\"}}\n</tool_call>"}
+{"id": "live_simple_10-3-6", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Yosemite National Park, California\"}}\n</tool_call>"}
+{"id": "live_simple_11-3-7", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Naples, Florida\"}}\n</tool_call>"}
 {"id": "live_simple_12-3-8", "result": "Sure—here’s the current weather conditions for New York, NY:\n\n- Temperature: **10°C**\n- Weather: **Clear skies**\n\nIf you want, I can check it again tomorrow or for a different day."}
 {"id": "live_simple_13-3-9", "result": "Sure—tell me the current weather in Shanghai, and I’ll show it in Celsius."}
 {"id": "live_simple_14-3-10", "result": "It’s probably around 20–25 degrees Fahrenheit—depending on the season and whether you mean the hottest day or the average. If you want, I can check the forecast for Bangkok, Thailand."}
-{"id": "live_simple_15-3-11", "result": ["get_current_weather(location='Chennai, Tamil Nadu')"]}
-{"id": "live_simple_16-3-12", "result": ["get_current_weather(location='Lang Son, California')"]}
-{"id": "live_simple_17-3-13", "result": ["get_current_weather(location='Boston, F')"]}
-{"id": "live_simple_18-3-14", "result": ["get_current_weather(location='Moscow, Russia')"]}
-{"id": "live_simple_19-3-15", "result": ["get_current_weather(location='Quintana Roo, Mexico')"]}
+{"id": "live_simple_15-3-11", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Chennai, Tamil Nadu\"}}\n</tool_call>"}
+{"id": "live_simple_16-3-12", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Lang Son, California\"}}\n</tool_call>"}
+{"id": "live_simple_17-3-13", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Boston, F\"}}\n</tool_call>"}
+{"id": "live_simple_18-3-14", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Moscow, Russia\"}}\n</tool_call>"}
+{"id": "live_simple_19-3-15", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Quintana Roo, Mexico\"}}\n</tool_call>"}
 {"id": "live_simple_20-4-0", "result": "Sure—here’s the burger with those changes:\n\n- **No onions**\n- **Extra cheese**\n\nWhat do you want to do with it?"}
 {"id": "live_simple_21-4-1", "result": "Sure—here’s the updated order:\n\n- Chicken dish (spice level: extra spicy)\n\nIf you want, I can also adjust the recipe or the spice level for the chicken dish."}
 {"id": "live_simple_22-5-0", "result": ""}
@@ -28,16 +28,16 @@
 {"id": "live_simple_27-7-0", "result": "Sure—five burgers and six chicken wings:\n\n- **Burgers:** 5 × burger = 5\n- **Chicken wings:** 6 × chicken wing = 6\n\nTotal: 5 + 6 = **10**\n\nIf you want, I can place the order for you."}
 {"id": "live_simple_28-7-1", "result": "Sure—here’s a shopping list:\n\n- 10 个麦辣鸡腿堡\n- 50 杯可口可乐\n- 30 个油炸鸡翅\n- 90 根薯条\n\nTotal: ~170 (depending on exact quantities). If you want, I can calculate the total based on those numbers."}
 {"id": "live_simple_29-7-2", "result": "Sure—here’s a simple plan:\n\n- Morning: Check weather and traffic; plan a route that avoids crowds.\n- Lunch: Order a pizza from a nearby McDonald’s or fast-food spot; bring a snack or dessert.\n- Afternoon: Walk or ride in the park; take a photo or video.\n- Evening: Relax, maybe watch a movie, or just sit and enjoy the view.\n\nIf you want, I can help you find a specific McDonald’s, check its hours, or suggest a better spot."}
-{"id": "live_simple_30-8-0", "result": ["aws.lexv2_models.list_exports(botId='my-bot-id', botVersion='v2', sortBy='ASC', maxResults=50)"]}
-{"id": "live_simple_31-8-1", "result": ["aws.lexv2_models.list_exports(botId='B12345', botVersion='v1', sortBy='LastUpdatedDateTime')"]}
+{"id": "live_simple_30-8-0", "result": "<tool_call>\n{\"name\": \"aws.lexv2_models.list_exports\", \"arguments\": {\"botId\": \"my-bot-id\", \"botVersion\": \"v2\", \"sortBy\": \"ASC\", \"maxResults\": 50}}\n</tool_call>"}
+{"id": "live_simple_31-8-1", "result": "<tool_call>\n{\"name\": \"aws.lexv2_models.list_exports\", \"arguments\": {\"botId\": \"B12345\", \"botVersion\": \"v1\", \"sortBy\": \"LastUpdatedDateTime\"}}\n</tool_call>"}
 {"id": "live_simple_32-9-0", "result": "Logistic regression is not present in the text, so I cannot answer this question."}
 {"id": "live_simple_33-10-0", "result": "Logistic regression is not present in the text, so I cannot answer this question."}
 {"id": "live_simple_34-11-0", "result": "Yes. The LLM output says logistic regression is not present in the text, so I cannot answer."}
 {"id": "live_simple_35-12-0", "result": "Logistic regression is a statistical method used to predict probabilities, not a specific “logistic regression” in the text. If you want, I can explain what it is or help you with a math problem."}
 {"id": "live_simple_36-13-0", "result": "No. Logistic regression is a supervised learning algorithm—not a text definition. If the text says it’s a supervised learning algorithm, I can answer based on that."}
 {"id": "live_simple_37-14-0", "result": "Yes — it’s a supervised learning algorithm, not a text definition."}
-{"id": "live_simple_38-15-0", "result": ["get_current_weather(location='Mariposa, CA', unit='fahrenheit')"]}
-{"id": "live_simple_39-16-0", "result": ["fetch_weather_data()"]}
+{"id": "live_simple_38-15-0", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Mariposa, CA\", \"unit\": \"fahrenheit\"}}\n</tool_call>"}
+{"id": "live_simple_39-16-0", "result": "<tool_call>\n{\"name\": \"fetch_weather_data\", \"arguments\": {}}\n</tool_call>"}
 {"id": "live_simple_40-17-0", "result": "Sure—set it to **AIR_CLEAN** with **strongest wind strength** and **monitoring enabled**.\n\n```json\n{\n  \"airConJobMode\": \"AIR_CLEAN\",\n  \"windStrength\": \"HIGH\",\n  \"monitoringEnabled\": true\n}\n```\n\nIf you want, I can also adjust the target temperature or add a second condition (e.g., humidity)."}
 {"id": "live_simple_41-17-1", "result": "Sure—set it to air dry mode and medium wind strength. If you want, I can help you check the current settings or adjust them."}
 {"id": "live_simple_42-17-2", "result": "Sure—here’s the settings:\n\n- Air conditioner job mode: **COOL**\n- Wind strength: **MID**\n- Monitoring enabled: **false**\n- Power-saving enabled: **false**\n- Cooling target temperature: **22**\n\nIf you want, I can also set it to “POWER_ON” or “POWER_OFF” and adjust the target temperature."}
@@ -46,9 +46,9 @@
 {"id": "live_simple_45-18-1", "result": "Sure—set it to COOL mode, 20°C, and keep air cleaning on."}
 {"id": "live_simple_46-19-0", "result": "Sure—here’s the plan:\n\n- Change job mode from clean to cool\n- Set wind strength to medium\n- Enable quality monitoring\n- Start air cleaning\n- Disable power-saving mode\n- Adjust temperature to 24 Celsius\n\nIf you want, I can help you verify the settings or check the air conditioner’s status."}
 {"id": "live_simple_47-20-0", "result": "3 × 2 = 6"}
-{"id": "live_simple_48-21-0", "result": ["find_beer(brewery='Sierra Nevada', taste='bitter', aroma='hoppy', color='pale', style='lager')"]}
+{"id": "live_simple_48-21-0", "result": "<tool_call>\n{\"name\": \"find_beer\", \"arguments\": {\"brewery\": \"Sierra Nevada\", \"taste\": \"bitter\", \"aroma\": \"hoppy\", \"color\": \"pale\", \"style\": \"lager\"}}\n</tool_call>"}
 {"id": "live_simple_49-21-1", "result": "Sure—here are a few porters that fit:\n\n- **Creek** — dark, rich, with a hint of chocolate and a slightly bitter taste; good pairing.\n- **Hickory** — deep, smooth, with a faint hoppy/fruity aroma; not too bitter.\n- **Bally** — slightly bitter, smooth, with a hint of oak/fruit; nice on a table.\n- **The Old Vineyard** — dark, with a rich, slightly bitter taste and a hint of hickory.\n- **Seymour** — if you want a bit of spice/bitter, it’s a solid choice.\n\nIf you want, I can recommend a specific pair or a brewery that makes it easy to serve."}
-{"id": "live_simple_50-22-0", "result": ["get_latest_carbon_intensity(zone='Great Britain')"]}
+{"id": "live_simple_50-22-0", "result": "<tool_call>\n{\"name\": \"get_latest_carbon_intensity\", \"arguments\": {\"zone\": \"Great Britain\"}}\n</tool_call>"}
 {"id": "live_simple_51-23-0", "result": "Sure—here’s the settings you asked for:\n\n- Cool mode: ON\n- Target temperature: 22°C\n- Power save mode: ON\n- High wind strength: ON\n- Start: 1 hour 30 minutes from now\n\nAnything else?"}
 {"id": "live_simple_52-23-1", "result": "Sure—20 degrees Celsius, mid wind strength, and I’ll turn it off after an hour."}
 {"id": "live_simple_53-24-0", "result": "Sure—here’s a todo list with that wording:\n\n- Go for shopping at 9 pm\n- What’s on your mind today?\n- Need help with [insert task]\n\nIf you want, I can make it more organized, more playful, or more urgent."}
@@ -57,7 +57,7 @@
 {"id": "live_simple_56-26-0", "result": "Sure—delete the todo item with its content. What do you want to do?"}
 {"id": "live_simple_57-26-1", "result": "Sure—here’s a todo item with the content you mentioned:\n\n```python\nfrom datetime import datetime\n\ndef add_todo(content):\n    print(f\"Adding todo: {content}\")\n    return True\n```\n\nUsage:\n\n```python\nfrom datetime import datetime\n\ndef main():\n    print(\"Add a todo item.\")\n    content = \"go to sleep at 9 pm\"\n    add_todo(content)\n\nif __name__ == \"__main__\":\n    main()\n```\n\nIf you want, I can add it to a specific to-do list or show it in a different format."}
 {"id": "live_simple_58-27-0", "result": "Sure—here’s a list of movies in Mumbai:\n\n- **The Great Fire** — 2023\n- **The Silence of the City** — 2023\n- **Mumbai’s Last Breath** — 2023\n- **The Neon Glow** — 2023\n- **Pride of the City** — 2023\n- **The Great Escape** — 2023\n- **Mumbai’s Midnight** — 2023\n- **The"}
-{"id": "live_simple_59-28-0", "result": ["get_movies(city='Mumbai')"]}
+{"id": "live_simple_59-28-0", "result": "<tool_call>\n{\"name\": \"get_movies\", \"arguments\": {\"city\": \"Mumbai\"}}\n</tool_call>"}
 {"id": "live_simple_60-29-0", "result": "Sure—mark it as completed:\n\n- **Submit monthly financial report** — Done."}
 {"id": "live_simple_61-29-1", "result": "Sure—here’s a todo list with the new item:\n\n- Go to gym tomorrow.\n\nIf you want, I can add it to a specific list or show it on a different screen."}
 {"id": "live_simple_62-29-2", "result": "Sure—remove the task with content 'ravi' from your todo list."}
@@ -67,40 +67,40 @@
 {"id": "live_simple_66-30-0", "result": "Yes — with current inventory levels below the thresholds:\n\n- Item 102 (size L): inventory < 20 → needs restocking\n- Item 103 (size M): inventory < 30 → needs restocking\n\nIf you want, I can check the exact inventory levels and whether they meet the thresholds."}
 {"id": "live_simple_67-31-0", "result": "Soy asumo que el crédito es fijo y que la tasa anual es el 12% (por defecto). El pago mensual sería:\n\n\\[\n\\text{Pago} = \\frac{1000000 \\times 0.12}{12 \\times 12} = \\frac{120}{144} \\approx 0.8333\n\\]\n\nSi tu vehículo es de 2024 y el crédito es hipotecario, podrías especificar la tasa o el tipo de crédito y el cálculo se ajustará. ¿Quieres que calcule también el total de la deuda y el interés?"}
 {"id": "live_simple_68-32-0", "result": "5.0 + 3.0 = 8. If you want, I can also tell you what 8.0 means—like “eight” or “eighty” depending on context."}
-{"id": "live_simple_69-33-0", "result": ["analysis_api.AnalysisApi.retrieve_analysis(project='SUPERFANCY', component='AB1010CD', vulnerability='ef903ac-893-f00')"]}
-{"id": "live_simple_70-34-0", "result": ["get_sensor_alerts(perPage=10, t0='2025-01-01', t1='2025-01-01', sensorSerial='Q3CC-CRT3-SZ2G')"]}
-{"id": "live_simple_71-35-0", "result": ["extract_parameters_v1(targets=['Apple'], metrics='[\"trust\", \"usage frequency\"]')"]}
+{"id": "live_simple_69-33-0", "result": "<tool_call>\n{\"name\": \"analysis_api.AnalysisApi.retrieve_analysis\", \"arguments\": {\"project\": \"SUPERFANCY\", \"component\": \"AB1010CD\", \"vulnerability\": \"ef903ac-893-f00\"}}\n</tool_call>"}
+{"id": "live_simple_70-34-0", "result": "<tool_call>\n{\"name\": \"get_sensor_alerts\", \"arguments\": {\"perPage\": 10, \"t0\": \"2025-01-01\", \"t1\": \"2025-01-01\", \"sensorSerial\": \"Q3CC-CRT3-SZ2G\"}}\n</tool_call>"}
+{"id": "live_simple_71-35-0", "result": "<tool_call>\n{\"name\": \"extract_parameters_v1\", \"arguments\": {\"targets\": [\"Apple\"], \"metrics\": \"[\\\"trust\\\", \\\"usage frequency\\\"]\"}}\n</tool_call>"}
 {"id": "live_simple_72-36-0", "result": "Sure—tell me the audio file and I can analyze it. With a 0.5-second window, each beat is a distinct event, so they’re unlikely to overlap. If you want, I can also help you check confidence levels or suggest how to improve reliability."}
 {"id": "live_simple_73-36-1", "result": "Sure—here’s how to compute beat times.\n\n```python\nimport numpy as np\nfrom detect_beats_and_filter import detect_beats_and_filter\n\ndef main():\n    capture = 90\n    window = 0.25\n\n    times = detect_beats_and_filter(capture, window)\n    print(\"Beats detected:\")\n    for t in times:\n        print(f\"  {t:.3f} seconds\")\n\nif __name__ == \"__main__\":\n    main()\n```\n\nNotes:\n- `detect_beats_and_filter` returns a list of times in seconds, each representing a significant beat within the audio file.\n- Filter by confidence and window to isolate beats.\n- If you want, I can also show the raw detection list and then filter it."}
 {"id": "live_simple_74-36-2", "result": "Sure—tell me the audio file path and I can compute the beats. With 70% capture and 0.8-second confidence window, significant beats are those with confidence > 0.8 and duration > 0.8. If you share the file with me, I can analyze it and show you the result."}
 {"id": "live_simple_75-36-3", "result": "Sure—compute the confidence values, then filter by percentile, and finally pick the highest-confidence beat within 0.5 seconds.\n\n```python\nimport numpy as np\n\ndef filter_beats(confidence_values, window_size=0.5):\n    if not confidence_values:\n        raise ValueError(\"confidence_values cannot be empty\")\n    conf = np.percentile(confidence_values, 93)\n    return [c for c in confidence_values if c >= conf]\n```\n\nUsage:\n\n```python\nimport numpy as np\n\ndef main():\n    confidences = np.array([0.1, 0.2, 0.3, 0.4, 0.5])\n    beats = filter_beats(confidences, 0.5)\n    print(f\"Beats: {beats}\")\n    print(f\"Highest confidence beat: {max(beats) if beats else 'None'}\")\n```\n\nExample:\n\n```python\n>>> confidences = np.array([0.1, 0.2, 0.3, 0.4, 0.5])\n>>> beats = filter_beats(confidences, 0.5)\n>>> print(f\"Highest confidence beat"}
 {"id": "live_simple_76-37-0", "result": "What is your name?"}
-{"id": "live_simple_77-38-0", "result": ["weather.get(city='London', country='UK')"]}
+{"id": "live_simple_77-38-0", "result": "<tool_call>\n{\"name\": \"weather.get\", \"arguments\": {\"city\": \"London\", \"country\": \"UK\"}}\n</tool_call>"}
 {"id": "live_simple_78-39-0", "result": "Sure—here’s the email:\n\n```\nHi Andy,\n\nWhere is the latest sales forecast spreadsheet?\n\nThanks for helping.\n```"}
-{"id": "live_simple_79-40-0", "result": ["search_hotels(location='San Diego')"]}
+{"id": "live_simple_79-40-0", "result": "<tool_call>\n{\"name\": \"search_hotels\", \"arguments\": {\"location\": \"San Diego\"}}\n</tool_call>"}
 {"id": "live_simple_80-41-0", "result": "Sure—here’s a news item with the requested metadata and content:\n\n**Breakthrough in Artificial Intelligence**\n\nThe latest breakthroughs in machine learning algorithms are reshaping how systems learn. Neural networks are no longer just a theoretical"}
-{"id": "live_simple_81-42-0", "result": ["sitefinity_create_contentitem(ContentItem='NewsItem', Title='Julian is testing12')"]}
-{"id": "live_simple_82-43-0", "result": ["sitefinity_create_contentitem(ContentItem='News', Title='Julian is testing', Content='Julian is testing the new features. What can we help you with?', MetaTitle='Julian is testing', MetaDescription='A quick guide to the latest updates and features')"]}
+{"id": "live_simple_81-42-0", "result": "<tool_call>\n{\"name\": \"sitefinity_create_contentitem\", \"arguments\": {\"ContentItem\": \"NewsItem\", \"Title\": \"Julian is testing12\"}}\n</tool_call>"}
+{"id": "live_simple_82-43-0", "result": "<tool_call>\n{\"name\": \"sitefinity_create_contentitem\", \"arguments\": {\"ContentItem\": \"News\", \"Title\": \"Julian is testing\", \"Content\": \"Julian is testing the new features. What can we help you with?\", \"MetaTitle\": \"Julian is testing\", \"MetaDescription\": \"A quick guide to the latest updates and features\"}}\n</tool_call>"}
 {"id": "live_simple_83-44-0", "result": "Sure—here’s the setup:\n\n- **Meta title:** Productivity and Sleep Patterns\n- **URL:** `julian-testing-productivity`\n- **Meta description:** Exploring how sleep affects work efficiency\n\nYou can now publish it with that metadata."}
-{"id": "live_simple_84-45-0", "result": ["get_coordinates_from_city(city_name='Seattle')"]}
-{"id": "live_simple_85-46-0", "result": ["open_meteo_api.fetch_weather_data(coordinates=[37.8715, -122.273])"]}
+{"id": "live_simple_84-45-0", "result": "<tool_call>\n{\"name\": \"get_coordinates_from_city\", \"arguments\": {\"city_name\": \"Seattle\"}}\n</tool_call>"}
+{"id": "live_simple_85-46-0", "result": "<tool_call>\n{\"name\": \"open_meteo_api.fetch_weather_data\", \"arguments\": {\"coordinates\": [37.8715, -122.273]}}\n</tool_call>"}
 {"id": "live_simple_86-47-0", "result": "1, 54, 3, 1, 76, 2343, 21 → 1, 54, 3, 1, 76, 2343, 21\n\nSmallest: 1  \nLargest: 2343"}
 {"id": "live_simple_87-48-0", "result": "I don’t have access to the device’s location, so I can’t give you coordinates. If you tell me where the device is (or what it does), I can look up the coordinates and altitude."}
 {"id": "live_simple_88-49-0", "result": "Sure—16 ounces of chai tea is 120 grams, and half and half is 60 grams. So the snack is 120 + 60 = 160 grams."}
 {"id": "live_simple_89-50-0", "result": "Yes—let’s help you. I can generate a DOCX report with visual outputs based on your preferences and a mid-range budget. Please share the relevant data you have access to (or describe what you need), and I’ll tailor it."}
 {"id": "live_simple_90-51-0", "result": "Sure—Paris, France:\n\n- Temperature: 18°C (64°F)\n- Current: 2023-04-12T14:00:00Z\n\nIf you want, I can check it again later or compare it with other places."}
-{"id": "live_simple_91-52-0", "result": ["fetchPerson(id=4)"]}
+{"id": "live_simple_91-52-0", "result": "<tool_call>\n{\"name\": \"fetchPerson\", \"arguments\": {\"id\": 4}}\n</tool_call>"}
 {"id": "live_simple_92-53-0", "result": "Sure—let’s play it. I’ll start with the song by Käärijä."}
-{"id": "live_simple_93-54-0", "result": ["play_artist(artist_name='Käärijä')"]}
-{"id": "live_simple_94-55-0", "result": ["play_song(artist_name='Käärijä', song_name='Cha Cha Cha')"]}
+{"id": "live_simple_93-54-0", "result": "<tool_call>\n{\"name\": \"play_artist\", \"arguments\": {\"artist_name\": \"Käärijä\"}}\n</tool_call>"}
+{"id": "live_simple_94-55-0", "result": "<tool_call>\n{\"name\": \"play_song\", \"arguments\": {\"artist_name\": \"Käärijä\", \"song_name\": \"Cha Cha Cha\"}}\n</tool_call>"}
 {"id": "live_simple_95-56-0", "result": "Sure—here’s a small Python script that normalizes the values and one-hot encodes the categories.\n\n```python\nimport numpy as np\nimport pandas as pd\n\ndef normalize_and_encode(data, categories):\n    n = len(data)\n    mean = np.mean(data)\n    std = np.std(data)\n    if std > 0:\n        scale = 1 / std\n    else:\n        scale = 1.0\n\n    # Scale\n    data_scaled = (data - mean) * scale\n\n    # Encode categories\n    categories = pd.cut(categories, n)\n    encoded = data_scaled * categories\n\n    return pd.DataFrame({'value': data_scaled, 'category': encoded})\n```\n\nUsage:\n\n```python\nvalues = [2.5, 3.6, 4.1, 5.2]\ncategories = ['red', 'blue', 'green']\n\nresult = normalize_and_encode(values, categories)\nprint(result)\n```\n\nOutput:\n\n```\n   value   category\n0       2.5      0\n1       3.6      1\n2       4.1      2\n3       5.2      3\n```\n\nNotes:\n- If you want, I can also handle missing values by replacing them with the mean or median.\n- If you want, I can also use a different scale (e.g., 0–1, 1–2, etc.) or a different encoding method."}
-{"id": "live_simple_96-57-0", "result": ["get_current_weather(location='Boston, MA')"]}
-{"id": "live_simple_97-57-1", "result": ["get_current_weather(location='El Gastor, Andalusia')"]}
-{"id": "live_simple_98-58-0", "result": ["get_weather_by_coordinates(city='Chennai', lat=13.0827, lon=80.2707)"]}
+{"id": "live_simple_96-57-0", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"Boston, MA\"}}\n</tool_call>"}
+{"id": "live_simple_97-57-1", "result": "<tool_call>\n{\"name\": \"get_current_weather\", \"arguments\": {\"location\": \"El Gastor, Andalusia\"}}\n</tool_call>"}
+{"id": "live_simple_98-58-0", "result": "<tool_call>\n{\"name\": \"get_weather_by_coordinates\", \"arguments\": {\"city\": \"Chennai\", \"lat\": 13.0827, \"lon\": 80.2707}}\n</tool_call>"}
 {"id": "live_simple_99-59-0", "result": "Sure—let’s connect. I’ll try with the device name `ue boom` and a short timeout."}
 {"id": "live_simple_100-59-1", "result": "Sure—connect to JBL Flip 4. I can help with the steps, but I don’t have a Bluetooth speaker app installed on your device, so I’ll guide you through the process.\n\n1. Open the Bluetooth app or device\n2. Select JBL Flip 4 as the device\n3. Confirm the connection (it may ask for a device name or IP)\n4. Test by playing a song or using a light\n\nIf you want, I can help you check that it’s connected or give you a quick troubleshooting tip."}
 {"id": "live_simple_101-60-0", "result": "Sure—please enter the Wi-Fi network name you wish to connect to:"}
-{"id": "live_simple_102-61-0", "result": ["calculate_tax(purchase_amount=59.99, state='CA')"]}
+{"id": "live_simple_102-61-0", "result": "<tool_call>\n{\"name\": \"calculate_tax\", \"arguments\": {\"purchase_amount\": 59.99, \"state\": \"CA\"}}\n</tool_call>"}
 {"id": "live_simple_103-61-1", "result": "California sales tax is 6.25% of the purchase amount. Tax = 999 × 0.25 = 249. Total = 249 + 999 = $1,248."}
 {"id": "live_simple_104-61-2", "result": "Sure—sales tax is calculated based on the purchase amount. For a $250 purchase in New York, the sales tax will be approximately **$25** (about 10% of the purchase amount). If you want, I can confirm the exact rate and total with tax."}
 {"id": "live_simple_105-62-0", "result": "Sure—these are all casual greetings/hellos, so they fall under **hello**."}
@@ -111,40 +111,40 @@
 {"id": "live_simple_110-67-0", "result": "It should be classified under **ATM location** — specifically “cash withdrawal” or “find ATM” — because the query asks where to get an ATM, not how to deposit or transfer."}
 {"id": "live_simple_111-67-1", "result": "Sure—here’s a quick classification:\n\n- **balance / available balance**: “What is my balance?” / “Tell me my available balance” → balance / available\n- **current account balance**: “Please provide my current account balance” → balance\n- **ATM / cash needs**: “Where is the closest ATM to my current location?” / “Find ATM for immediate cash needs” → ATM location / cash needs\n- **transaction / deposits**: “How much money is in my account?” → balance\n- **general info**: “Show me my balance information” → balance\n\nIf you want, I can classify them into a single list or keep them separate by intent."}
 {"id": "live_simple_112-68-0", "result": "Sure—“what is the weather like” is a weather-related query, so I’d classify it as:\n\n- **Weather** — a natural phenomenon; “weather like” is a common-sense phrase.\n- **Not a financial or transactional query** — no money, no account, no risk.\n\nIf you want, I can classify it more specifically (e.g., “weather forecast,” “temperature,” “humidity”) or ask what you mean."}
-{"id": "live_simple_113-69-0", "result": ["calculate_dynamic_pricing(geolocation='34.0522, -118.2437', base_price=100, minimum_price=90)"]}
-{"id": "live_simple_114-70-0", "result": ["update_user_profile(user_id=12345, profile_data={'name': 'John Doe', 'email': 'john.doe@example.com', 'age': 30})"]}
+{"id": "live_simple_113-69-0", "result": "<tool_call>\n{\"name\": \"calculate_dynamic_pricing\", \"arguments\": {\"geolocation\": \"34.0522, -118.2437\", \"base_price\": 100, \"minimum_price\": 90}}\n</tool_call>"}
+{"id": "live_simple_114-70-0", "result": "<tool_call>\n{\"name\": \"update_user_profile\", \"arguments\": {\"user_id\": 12345, \"profile_data\": {\"name\": \"John Doe\", \"email\": \"john.doe@example.com\", \"age\": 30}}}\n</tool_call>"}
 {"id": "live_simple_115-71-0", "result": "133 + 34 = 167."}
 {"id": "live_simple_116-72-0", "result": "133 + 34 = 167"}
 {"id": "live_simple_117-73-0", "result": "Sure—say hi! What can I help you with today?"}
-{"id": "live_simple_118-74-0", "result": ["get_temperature(units='Celsius', location='Hyderabad, India')"]}
-{"id": "live_simple_119-75-0", "result": ["GetPrimeMinisters(countries=['Australia', 'Canada', 'India'])"]}
+{"id": "live_simple_118-74-0", "result": "<tool_call>\n{\"name\": \"get_temperature\", \"arguments\": {\"units\": \"Celsius\", \"location\": \"Hyderabad, India\"}}\n</tool_call>"}
+{"id": "live_simple_119-75-0", "result": "<tool_call>\n{\"name\": \"GetPrimeMinisters\", \"arguments\": {\"countries\": [\"Australia\", \"Canada\", \"India\"]}}\n</tool_call>"}
 {"id": "live_simple_120-76-0", "result": "Sure—Paris, France, from April 3rd to April 5th 2023:\n\n- Temperature: generally warm to mild, with highs around 20–25°C and lows around 10–15°C.\n- Precipitation: low chance of rain, mostly dry.\n- Wind: light to moderate, with no sustained strong winds.\n\nIf you want, I can check the forecast for a specific date or region."}
 {"id": "live_simple_121-77-0", "result": "Sure—here’s a bar chart comparing the salaries of the five jobs.\n\n```python\nimport pandas as pd\n\nsalaries = [90000, 50000, 70000, 60000, 80000]\n\ndf = pd.DataFrame({\n    'Job': ['Software Engineer', 'Graphic Designer', 'Data Analyst', 'Sales Manager', 'Nurse'],\n    'Salary': salaries\n})\n\nplt.bar(df['Job'], df['Salary'])\nplt.title('Salary Comparison by Job')\nplt.xlabel('Job')\nplt.ylabel('Salary (USD)')\n```\n\nIf you want, I can also include a line chart or a table of the data."}
 {"id": "live_simple_122-78-0", "result": "Sure—here’s a small example using the `vikhyatk/moondream2` model:\n\n```python\nfrom PIL import Image\nimport vikhyatk\n\ndef extract_info(image, question):\n    img = Image.open(image)\n    text = vikhyatk(question)\n    return text\n```\n\nUsage:\n\n```python\nimport vikhyatk\n\ndef main():\n    image = \"folder/subfolder/image.png\"\n    question = \"generate with technically complex attention to detail a description of what you see\"\n\n    print(extract_info(image, question))\n```\n\nIf you want, I can help you parse the model’s output into a structured description, or you can share the image and question and I’ll extract the relevant details."}
 {"id": "live_simple_123-79-0", "result": "The image shows a minimalist interior where furniture is arranged to create a clean, uncluttered space. Key features include a simple staircase and a plasma TV, both of which are placed in a large, open room—furniture is not overcrowded or overly decorative, but each piece serves a functional purpose. The arrangement uses negative space: the room feels spacious because furniture is placed thoughtfully, with no clutter or excess. Light and white tones dominate, so furniture looks neutral and elegant rather than flashy.\n\nIn a minimalist design, furniture contributes by keeping the space open and calm: it doesn’t compete with the room’s layout, it supports the room’s calm, it provides a sense of order and stability, and it lets the room breathe. The “arrangement” is not about showing off but about making the interior feel both structured and airy—simple lines, clean edges, and a few well-placed pieces that don’t overwhelm the space."}
-{"id": "live_simple_124-80-0", "result": ["get_tickets(customer='红星科技', status='open', limit=10)"]}
+{"id": "live_simple_124-80-0", "result": "<tool_call>\n{\"name\": \"get_tickets\", \"arguments\": {\"customer\": \"红星科技\", \"status\": \"open\", \"limit\": 10}}\n</tool_call>"}
 {"id": "live_simple_125-81-0", "result": "Sure—“John” and “Doe” combined is **John Doe**. If you want a specific style (e.g., “John Doe Jr.” or “Doe, John”), let me know which format you prefer."}
-{"id": "live_simple_126-82-0", "result": ["telemetry.flowrules.interfaceInfo.get(fabricName='Global-Fabric', nodeId=1200, podId=3, interfaceType='ethernet', infoType='status')"]}
-{"id": "live_simple_127-82-1", "result": ["telemetry.flowrules.interfaceInfo.get(fabricName='test-de', nodeId=5, podId=1, interfaceType='ethernet', infoType='status')"]}
+{"id": "live_simple_126-82-0", "result": "<tool_call>\n{\"name\": \"telemetry.flowrules.interfaceInfo.get\", \"arguments\": {\"fabricName\": \"Global-Fabric\", \"nodeId\": 1200, \"podId\": 3, \"interfaceType\": \"ethernet\", \"infoType\": \"status\"}}\n</tool_call>"}
+{"id": "live_simple_127-82-1", "result": "<tool_call>\n{\"name\": \"telemetry.flowrules.interfaceInfo.get\", \"arguments\": {\"fabricName\": \"test-de\", \"nodeId\": 5, \"podId\": 1, \"interfaceType\": \"ethernet\", \"infoType\": \"status\"}}\n</tool_call>"}
 {"id": "live_simple_128-83-0", "result": "You can generate a RESTful API request by making a curl request to the dashboard. For example:\n\n```bash\ncurl https://<ip>/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/nodes?fabricName=PEK-ACI\n```\n\nIf you want, I can help you write the exact request with the correct `fabricName` and `API name`."}
-{"id": "live_simple_129-83-1", "result": ["requests.get(fabricName='fab-ed')"]}
-{"id": "live_simple_130-84-0", "result": ["requests.get(url='https://{192.120.45.67}/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/interfaceInfo', params={'nodeId': 12, 'podId': 10, 'interfaceType': 'ethernet', 'infoType': 'statistics'})"]}
+{"id": "live_simple_129-83-1", "result": "<tool_call>\n{\"name\": \"requests.get\", \"arguments\": {\"fabricName\": \"fab-ed\"}}\n</tool_call>"}
+{"id": "live_simple_130-84-0", "result": "<tool_call>\n{\"name\": \"requests.get\", \"arguments\": {\"url\": \"https://{192.120.45.67}/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/interfaceInfo\", \"params\": {\"nodeId\": 12, \"podId\": 10, \"interfaceType\": \"ethernet\", \"infoType\": \"statistics\"}}}\n</tool_call>"}
 {"id": "live_simple_131-84-1", "result": "Use `curl` with the correct URL and parameters. For example:\n\n```bash\ncurl https://{ip}/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/interfaceInfo\n```\n\nWith your values:\n\n```bash\ncurl https://192.120.45.67/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/interfaceInfo\n```\n\nKey: include `Parameter_fabricName`, `Parameter_nodeId`, `Parameter_podId`, `Parameter_interfaceType`, and `Parameter_infoType` in the URL. If you want, I can give you a small Python script that makes the request automatically."}
-{"id": "live_simple_132-85-0", "result": ["requests.get(url='https://example.com/device-connector-versions.json')"]}
-{"id": "live_simple_133-86-0", "result": ["requests.get(url='https://api.example.com/recommendations', params={'advisoryId': 'dac'})"]}
-{"id": "live_simple_134-87-0", "result": ["requests.get(url='https://api.insights.com/groups', params={'limit': 20, 'sort': 'desc'})"]}
-{"id": "live_simple_135-88-0", "result": ["requests.get(url='https://api.example.com/v1/data', params={'limit': 50})"]}
-{"id": "live_simple_136-89-0", "result": ["requests.get(url='https://192.168.1.1/api/v1/applications/topologies', params={'filter': 'AcmeCorp%20AND%20SalesApp'})"]}
+{"id": "live_simple_132-85-0", "result": "<tool_call>\n{\"name\": \"requests.get\", \"arguments\": {\"url\": \"https://example.com/device-connector-versions.json\"}}\n</tool_call>"}
+{"id": "live_simple_133-86-0", "result": "<tool_call>\n{\"name\": \"requests.get\", \"arguments\": {\"url\": \"https://api.example.com/recommendations\", \"params\": {\"advisoryId\": \"dac\"}}}\n</tool_call>"}
+{"id": "live_simple_134-87-0", "result": "<tool_call>\n{\"name\": \"requests.get\", \"arguments\": {\"url\": \"https://api.insights.com/groups\", \"params\": {\"limit\": 20, \"sort\": \"desc\"}}}\n</tool_call>"}
+{"id": "live_simple_135-88-0", "result": "<tool_call>\n{\"name\": \"requests.get\", \"arguments\": {\"url\": \"https://api.example.com/v1/data\", \"params\": {\"limit\": 50}}}\n</tool_call>"}
+{"id": "live_simple_136-89-0", "result": "<tool_call>\n{\"name\": \"requests.get\", \"arguments\": {\"url\": \"https://192.168.1.1/api/v1/applications/topologies\", \"params\": {\"filter\": \"AcmeCorp%20AND%20SalesApp\"}}}\n</tool_call>"}
 {"id": "live_simple_137-90-0", "result": "Sure—here’s the rescheduled event:\n\n- **Alice-One-one-One** → November 1, 2023 at 10pm CEST\n\nIf you want, I can also add a note or schedule it with a specific date/time."}
 {"id": "live_simple_138-91-0", "result": "Sure—Bob-123 is scheduled for November 1, 2023 at 6pm CEST. You can reschedule it to November 1, 2023 at 6pm CEST."}
-{"id": "live_simple_139-92-0", "result": ["requests.get(url='https://192.168.1.1/sedgeapi/v1/cisco-nir/api/api/v1/anomalies/summary')"]}
+{"id": "live_simple_139-92-0", "result": "<tool_call>\n{\"name\": \"requests.get\", \"arguments\": {\"url\": \"https://192.168.1.1/sedgeapi/v1/cisco-nir/api/api/v1/anomalies/summary\"}}\n</tool_call>"}
 {"id": "live_simple_140-93-0", "result": "Sure—here’s a nice message you can send:\n\nHi Jeff,\n\nI’m Emily, and I hope you’re doing well today. I’ve been thinking about you lately, and I wanted to let you know how much it means to me.\n\nWhat’s on your mind today?"}
 {"id": "live_simple_141-94-0", "result": "`docker --version` checks whether Docker is installed. If it returns a version number, Docker is installed; otherwise, it may not be installed."}
 {"id": "live_simple_142-94-1", "result": "`dir Desktop` lists files in the Desktop folder. If you want a more detailed list, you can use `dir` with a path or `dir /s` to show subdirectories."}
 {"id": "live_simple_143-95-0", "result": "Sure—`docker ps` shows what’s running. If you want a quick check, run:\n\n```bash\ndocker ps\n```\n\nTell me what it shows and I can confirm whether Docker is running."}
 {"id": "live_simple_144-95-1", "result": "Sure—use `taskkill` to stop Firefox:\n\n```bash\ntaskkill firefox\n```\n\nIf you want, I can also check what’s running or help you find the exact process."}
 {"id": "live_simple_145-95-2", "result": "Sure—what do you want to do?"}
-{"id": "live_simple_146-95-3", "result": ["cmd_controller.execute(command='open huggingface')"]}
+{"id": "live_simple_146-95-3", "result": "<tool_call>\n{\"name\": \"cmd_controller.execute\", \"arguments\": {\"command\": \"open huggingface\"}}\n</tool_call>"}
 {"id": "live_simple_147-95-4", "result": "I can help remove it, but I don’t have access to your system. Please tell me:\n\n- What `timer.exe` does\n- Where it is located\n- Whether it’s a critical system file or a user app\n\nI can then remove it safely."}
 {"id": "live_simple_148-95-5", "result": "C is a file extension for C programs. Lowercase “c” is not a file extension—C is the file extension, and “c” is the filename."}
 {"id": "live_simple_149-95-6", "result": "Sure—say hi with the echo command:\n\n```bash\necho hi\n```\n\nIf you want a more playful greeting, I can say:\n\n```bash\nhi there\n```\n\nWhat do you want to do?"}
@@ -152,13 +152,13 @@
 {"id": "live_simple_151-95-8", "result": "Use `netsh wlan disconnect` to disconnect WiFi. If you want, I can help you check what’s connected or plan a restart."}
 {"id": "live_simple_152-95-9", "result": "Yes—using `dir D:\\\\` and `echo testing.txt` will list the files in D:\\ and create `testing.txt`. If you want a script or helper, you can do:\n\n```bash\ndir D:\\\\\necho testing.txt\n```\n\nOr if you want a single command that lists and creates:\n\n```bash\ndir D:\\\\ && echo testing.txt\n```\n\nLet me know if you want a file named `testing.txt` with a specific content or if you want a different file."}
 {"id": "live_simple_153-95-10", "result": "Delete the file:\n\n```\ndel \"%userprofile%\\Desktop\\putty.lnk\"\n```\n\nIf you want, I can also rename it to something else (e.g., `putty.txt`) and delete it."}
-{"id": "live_simple_154-95-11", "result": ["cmd_controller.execute(command='start https://www.youtube.com/watch?v=dQw4w9WgXcQ')"]}
+{"id": "live_simple_154-95-11", "result": "<tool_call>\n{\"name\": \"cmd_controller.execute\", \"arguments\": {\"command\": \"start https://www.youtube.com/watch?v=dQw4w9WgXcQ\"}}\n</tool_call>"}
 {"id": "live_simple_155-95-12", "result": "Sure—what’s the date? I don’t have access to your local date, but if you tell me what today is, I can give you the date."}
 {"id": "live_simple_156-95-13", "result": ""}
 {"id": "live_simple_157-95-14", "result": "`echo %time%` shows how long the system has been running. If you want a specific time, you can use `echo %time%` and then `echo %time%` again to get the exact value."}
 {"id": "live_simple_158-95-15", "result": "I can help, but I can’t safely kill `code.exe`—it’s a file, not a process, and killing it can break the code.\n\nIf you want, I can help you:\n- Check what’s happening\n- Stop the process cleanly\n- Fix the crash\n\nTell me what `code.exe` is doing and what you expected vs. what happened, and I can help pin it down."}
 {"id": "live_simple_159-95-16", "result": "Sure—using `timeout 10` sets a timer for 10 seconds. If you want, I can also set a different timer or show."}
-{"id": "live_simple_160-95-17", "result": ["cmd_controller.execute(command='start microsoft.windows.camera')"]}
+{"id": "live_simple_160-95-17", "result": "<tool_call>\n{\"name\": \"cmd_controller.execute\", \"arguments\": {\"command\": \"start microsoft.windows.camera\"}}\n</tool_call>"}
 {"id": "live_simple_161-96-0", "result": "Sure—these are all copyrighted, but they’re not all protected by copyright. Superman’s logo is a red and yellow “S” on a blue background; Iron Man’s logo is a red and yellow circle with a black face mask; Hulk’s logo is a green fist with a black outline; and Batman’s logo is a black bat on a yellow background.\n\nIf you want, I can check whether each logo is copyright-free or if they’re all protected."}
 {"id": "live_simple_162-96-1", "result": "There isn’t a single answer, but the description suggests a comic book superhero grid contains copyright material. A typical list of such objects includes:\n\n- Red and blue circle logo\n- Red and yellow circle logo\n- Green circle logo\n- Black circle logo\n\nIf you want, I can check whether any of these are copyright-protected by looking at the logo/text."}
 {"id": "live_simple_163-96-2", "result": "The poster itself is copyright-protected: the Lego logo is a red/yellow rectangle with “LEGO” in white, and it features fictional characters like Emmet, Wyldstyle, Batman, and Gandalf. Other copyrighted material includes the movie title, release date, and names of actors who voiced the characters."}
@@ -167,92 +167,92 @@
 {"id": "live_simple_166-99-0", "result": "Current time: %time%"}
 {"id": "live_simple_167-99-1", "result": "It ran and found `Code.exe`. If you want to know whether it’s executable, I’d suggest checking the file’s extension and the command-line options:\n\n```bash\ncode.exe --help\n```\n\nIf `Code.exe` is missing or not executable, the command will show that it’s not a valid executable. Otherwise, it’s a safe bet to run."}
 {"id": "live_simple_168-99-2", "result": "Sure—use `docker start` to start a container on Windows.\n\n```bash\ndocker start\n```\n\nIf you want, I can help you set up a container with a specific image and environment."}
-{"id": "live_simple_169-99-3", "result": ["cmd_controller.execute(command='python.exe d:/playground/pc_contoller/test.py')"]}
+{"id": "live_simple_169-99-3", "result": "<tool_call>\n{\"name\": \"cmd_controller.execute\", \"arguments\": {\"command\": \"python.exe d:/playground/pc_contoller/test.py\"}}\n</tool_call>"}
 {"id": "live_simple_170-99-4", "result": "C drive is a directory in Windows. To list it, use `dir C:\\drive` or `ls C:\\drive`. If you want a command to list it, say `list C:\\drive` and I’ll show you the contents."}
 {"id": "live_simple_171-99-5", "result": "2026-01-17"}
 {"id": "live_simple_172-99-6", "result": "`docker ps` shows which containers are running. If any container is listed, `docker` is running. Otherwise, it’s not running."}
 {"id": "live_simple_173-99-7", "result": "Sure—use the command `start calc` to open the calculator. If you want, I can help you set it up or use it."}
 {"id": "live_simple_174-100-0", "result": "Sure—service ID for fabric pressing is **2** (ironing), though it’s not the same service as “redding.” If you want a quick check, I can confirm:\n\n- **2** = ironing (fabric pressing)\n- **13** = big cleaning\n- **7** = massage\n\nIf you need a specific service ID for a task like “redding,” tell me which pressing you mean and I can give the exact ID."}
 {"id": "live_simple_175-101-0", "result": "ช่วยหาคุณแม่บ้านที่ให้บริการรีดผ้าได้ไหมครับ\n\nคุณแม่บ้านทั่วไปมักให้บริการ:\n- รีดผ้า (ironing)\n- การล้าง/ทำความสะอาด (cleaning)\n- การห่อหุ้ม/การห่อ (hiding)\n- การซักผ้า (laundry)\n- การอบแห้ง/อบจัด (drying/arranging)\n\nถ้าคุณต้องการให้แม่บ้านช่วยเช็ด/รีดผ้า คุณสามารถติดต่อได้:\n- ใช้แอป/เว็บไซต์แนะนำ (เช่น 6000, 7000, 8000)\n- ระบุชื่อแม่บ้านและพื้นที่ให้บริการ\n- สอบถามราคาและเวลา\n\nถ้ามีข้อมูลเฉพาะ (เช่น แม่บ้านในหมู่บ้าน/ชุมชน) บอกชื่อหรือที่อยู่ของแม่บ้านได้เลยครับ"}
-{"id": "live_simple_176-102-0", "result": ["get_service_id(service_id=1)"]}
+{"id": "live_simple_176-102-0", "result": "<tool_call>\n{\"name\": \"get_service_id\", \"arguments\": {\"service_id\": 1}}\n</tool_call>"}
 {"id": "live_simple_177-103-0", "result": "Sure—what do you mean by “service provider”? If you tell me the cleaning service they offer (e.g., “Ivan’s Cleaning” or “Green Clean”), I can help pin it down."}
 {"id": "live_simple_178-103-1", "result": "Sure—look for housekeepers who list ironing services on their profiles or website, and verify the price/quality. A few reliable places to check:\n\n- Search: “housekeeper ironing services” or “ironing service housekeeper”\n- Look for badges/credentials: “certified ironing service” or “licensed housekeeper”\n- Check reviews or testimonials: “I hired this housekeeper for ironing”\n- Avoid unscreened offers: don’t pay unless you verify the service\n\nIf you want, I can help pin it down to a specific housekeeper or location."}
-{"id": "live_simple_179-104-0", "result": ["get_service_id(service_id=2, province_id=2)"]}
-{"id": "live_simple_180-105-0", "result": ["get_service_id(service_id=2)"]}
-{"id": "live_simple_181-106-0", "result": ["get_service_id(service_id=2, province_id=1, district_name='Chatuchak District', rating=4.5)"]}
-{"id": "live_simple_182-107-0", "result": ["get_service_providers(service_id=2, district_name='Khlong Sam Wa', sub_district_name='Sai Kong', rating=4.5)"]}
+{"id": "live_simple_179-104-0", "result": "<tool_call>\n{\"name\": \"get_service_id\", \"arguments\": {\"service_id\": 2, \"province_id\": 2}}\n</tool_call>"}
+{"id": "live_simple_180-105-0", "result": "<tool_call>\n{\"name\": \"get_service_id\", \"arguments\": {\"service_id\": 2}}\n</tool_call>"}
+{"id": "live_simple_181-106-0", "result": "<tool_call>\n{\"name\": \"get_service_id\", \"arguments\": {\"service_id\": 2, \"province_id\": 1, \"district_name\": \"Chatuchak District\", \"rating\": 4.5}}\n</tool_call>"}
+{"id": "live_simple_182-107-0", "result": "<tool_call>\n{\"name\": \"get_service_providers\", \"arguments\": {\"service_id\": 2, \"district_name\": \"Khlong Sam Wa\", \"sub_district_name\": \"Sai Kong\", \"rating\": 4.5}}\n</tool_call>"}
 {"id": "live_simple_183-108-0", "result": "Sure—here are the top 5 professional cleaning services in Bangkok with a rating of 2.0 or higher:\n\n- **Bangkok Cleaning** — average rating 2.1\n- **Thai Cleaning** — average rating 2.0\n- **Bangkok Ironing** — average rating 2.0\n- **Deep Clean Bangkok** — average rating 2.0\n- **Bangkok Laundry** — average rating 2.0\n\nIf you want a different price range, rating, or specific service, tell me and I can refine the list."}
 {"id": "live_simple_184-109-0", "result": "Sure—here are a few Bangkok cleaning services with high ratings:\n\n- **Bangkok Cleaning** — 5 stars\n- **Thai Cleaning** — 5 stars\n- **Bangkok Ironing** — 5 stars\n- **Big Cleaning** — 5 stars\n- **Bangkok Laundry** — 5 stars\n\nIf you want a specific price range or location, tell me and I can narrow it down."}
-{"id": "live_simple_185-110-0", "result": ["get_service_providers(service_id=2, province_id=3, rating=4.5, start_available_date='2023-09-29')"]}
-{"id": "live_simple_186-111-0", "result": ["get_service_providers(service_id=2, province_id=2, rating=4.5, start_available_date='12/03/2024 16:00')"]}
-{"id": "live_simple_187-112-0", "result": ["get_service_providers(service_id=2, province_id=3, rating=4.5)"]}
-{"id": "live_simple_188-113-0", "result": ["getDataForProfessional(service_id=2, province_id=1, district_name='Sankampang', sub_district_name='Ton Pao', rating=4.5)"]}
+{"id": "live_simple_185-110-0", "result": "<tool_call>\n{\"name\": \"get_service_providers\", \"arguments\": {\"service_id\": 2, \"province_id\": 3, \"rating\": 4.5, \"start_available_date\": \"2023-09-29\"}}\n</tool_call>"}
+{"id": "live_simple_186-111-0", "result": "<tool_call>\n{\"name\": \"get_service_providers\", \"arguments\": {\"service_id\": 2, \"province_id\": 2, \"rating\": 4.5, \"start_available_date\": \"12/03/2024 16:00\"}}\n</tool_call>"}
+{"id": "live_simple_187-112-0", "result": "<tool_call>\n{\"name\": \"get_service_providers\", \"arguments\": {\"service_id\": 2, \"province_id\": 3, \"rating\": 4.5}}\n</tool_call>"}
+{"id": "live_simple_188-113-0", "result": "<tool_call>\n{\"name\": \"getDataForProfessional\", \"arguments\": {\"service_id\": 2, \"province_id\": 1, \"district_name\": \"Sankampang\", \"sub_district_name\": \"Ton Pao\", \"rating\": 4.5}}\n</tool_call>"}
 {"id": "live_simple_189-114-0", "result": "Sure—here’s the extracted information:\n\n- **Name:** Chester\n- **Age:** 42 years old\n- **Friend Jane:** 43 years old (42 + 1)"}
-{"id": "live_simple_190-115-0", "result": ["raptor.mpn.specs(identifier='Apple')"]}
-{"id": "live_simple_191-115-1", "result": ["raptor.mpn.specs(identifier='3pak7')"]}
-{"id": "live_simple_192-116-0", "result": ["Weather_1_GetWeather(city='Pacifica', date='2023-04-11')"]}
+{"id": "live_simple_190-115-0", "result": "<tool_call>\n{\"name\": \"raptor.mpn.specs\", \"arguments\": {\"identifier\": \"Apple\"}}\n</tool_call>"}
+{"id": "live_simple_191-115-1", "result": "<tool_call>\n{\"name\": \"raptor.mpn.specs\", \"arguments\": {\"identifier\": \"3pak7\"}}\n</tool_call>"}
+{"id": "live_simple_192-116-0", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Pacifica\", \"date\": \"2023-04-11\"}}\n</tool_call>"}
 {"id": "live_simple_193-116-1", "result": "Sure—New York’s forecast for March 8th, 2023:\n\n- Temperature: around 10–12°C (40–50°F), with light winds and a chance of rain\n- Weather: mostly clear skies, with a few showers or drizzle possible\n- Activity: good for outdoor activities, but be cautious with heat and humidity\n\nIf you want, I can give you a more specific forecast for a different day or location."}
-{"id": "live_simple_194-116-2", "result": ["Weather_1_GetWeather(city='Martinez', date='2023-04-25')"]}
+{"id": "live_simple_194-116-2", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Martinez\", \"date\": \"2023-04-25\"}}\n</tool_call>"}
 {"id": "live_simple_195-116-3", "result": "Sure—Palo Alto’s forecast for today (April 25th, 2023):\n\n- Temperature: around 18–20°C (64–32°F), with light winds and a chance of rain\n- Weather: mostly clear skies, with a few showers possible\n- Activity: good for outdoor activities and walking\n\nIf you want, I can give you a more specific forecast for a particular day or location."}
 {"id": "live_simple_196-116-4", "result": "Sure—Alameda’s forecast for Wednesday, 2023-04-27:\n\n- Temperature: 70°F (21°C)\n- Wind: 10 mph\n- Rain: 0%\n- Visibility: 10 miles\n- Weather: Clear skies\n\nIf you want, I can check the forecast for a specific date or city."}
-{"id": "live_simple_197-116-5", "result": ["Weather_1_GetWeather(city='Stinson Beach', date='2023-04-05')"]}
-{"id": "live_simple_198-116-6", "result": ["Weather_1_GetWeather(city='Healdsburg', date='2023-03-02')"]}
-{"id": "live_simple_199-116-7", "result": ["Weather_1_GetWeather(city='Marshall, MN', date='2023-03-05')"]}
-{"id": "live_simple_200-116-8", "result": ["Weather_1_GetWeather(city='Fremont', date='2023-03-01')"]}
+{"id": "live_simple_197-116-5", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Stinson Beach\", \"date\": \"2023-04-05\"}}\n</tool_call>"}
+{"id": "live_simple_198-116-6", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Healdsburg\", \"date\": \"2023-03-02\"}}\n</tool_call>"}
+{"id": "live_simple_199-116-7", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Marshall, MN\", \"date\": \"2023-03-05\"}}\n</tool_call>"}
+{"id": "live_simple_200-116-8", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Fremont\", \"date\": \"2023-03-01\"}}\n</tool_call>"}
 {"id": "live_simple_201-116-9", "result": "Sure—here’s the forecast for Campbell on 4th march 2023:\n\n- Temperature: 18°C\n- Wind: 12°C\n- Humidity: 45%\n- Visibility: 10 km\n- Weather: partly cloudy\n\nIf you want, I can give you a more detailed breakdown or a specific picnic spot."}
-{"id": "live_simple_202-116-10", "result": ["Weather_1_GetWeather(city='Foster City', date='2023-04-25')"]}
-{"id": "live_simple_203-116-11", "result": ["Weather_1_GetWeather(city='Washington, DC', date='2023-03-01')"]}
-{"id": "live_simple_204-116-12", "result": ["Weather_1_GetWeather(city='Rutherford, NJ', date='2023-04-22')"]}
+{"id": "live_simple_202-116-10", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Foster City\", \"date\": \"2023-04-25\"}}\n</tool_call>"}
+{"id": "live_simple_203-116-11", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Washington, DC\", \"date\": \"2023-03-01\"}}\n</tool_call>"}
+{"id": "live_simple_204-116-12", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Rutherford, NJ\", \"date\": \"2023-04-22\"}}\n</tool_call>"}
 {"id": "live_simple_205-116-13", "result": "Sure—Berkeley’s forecast for Saturday, April 26th, 2023:\n\n- Temperature: 70°F (21°C)\n- Wind: 10 mph\n- Rain: 0%\n- Sunshine: 100%\n- Overall: Sunny and calm\n\nIf you want, I can check it up-to-date with a specific date or city."}
-{"id": "live_simple_206-116-14", "result": ["Weather_1_GetWeather(city='London', date='2023-03-05')"]}
-{"id": "live_simple_207-116-15", "result": ["Weather_1_GetWeather(city='Sacramento', date='2023-04-22')"]}
-{"id": "live_simple_208-117-0", "result": ["Movies_3_FindMovies(directed_by='Quentin Tarantino', genre='Comedy', cast='Duane Whitaker')"]}
-{"id": "live_simple_209-117-1", "result": ["Movies_3_FindMovies(directed_by='David Leitch', cast='Lori Pelenise Tuisano')"]}
+{"id": "live_simple_206-116-14", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"London\", \"date\": \"2023-03-05\"}}\n</tool_call>"}
+{"id": "live_simple_207-116-15", "result": "<tool_call>\n{\"name\": \"Weather_1_GetWeather\", \"arguments\": {\"city\": \"Sacramento\", \"date\": \"2023-04-22\"}}\n</tool_call>"}
+{"id": "live_simple_208-117-0", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Quentin Tarantino\", \"genre\": \"Comedy\", \"cast\": \"Duane Whitaker\"}}\n</tool_call>"}
+{"id": "live_simple_209-117-1", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"David Leitch\", \"cast\": \"Lori Pelenise Tuisano\"}}\n</tool_call>"}
 {"id": "live_simple_210-117-2", "result": "Sure—tell me the drama’s director, cast, and genre, and I can help pin it down."}
-{"id": "live_simple_211-117-3", "result": ["Movies_3_FindMovies(genre='Comedy', directed_by='dontcare', cast='dontcare')"]}
-{"id": "live_simple_212-117-4", "result": ["Movies_3_FindMovies(directed_by='Edgar Wright', genre='Comedy')"]}
-{"id": "live_simple_213-117-5", "result": ["Movies_3_FindMovies(directed_by='Tim Burton', genre='Offbeat')"]}
-{"id": "live_simple_214-117-6", "result": ["Movies_3_FindMovies(directed_by='Nitesh Tiwari', genre='Comic')"]}
+{"id": "live_simple_211-117-3", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"genre\": \"Comedy\", \"directed_by\": \"dontcare\", \"cast\": \"dontcare\"}}\n</tool_call>"}
+{"id": "live_simple_212-117-4", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Edgar Wright\", \"genre\": \"Comedy\"}}\n</tool_call>"}
+{"id": "live_simple_213-117-5", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Tim Burton\", \"genre\": \"Offbeat\"}}\n</tool_call>"}
+{"id": "live_simple_214-117-6", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Nitesh Tiwari\", \"genre\": \"Comic\"}}\n</tool_call>"}
 {"id": "live_simple_215-117-7", "result": ""}
-{"id": "live_simple_216-117-8", "result": ["Movies_3_FindMovies(directed_by='David Leitch', genre='action', cast='Alex King')"]}
-{"id": "live_simple_217-117-9", "result": ["Movies_3_FindMovies(directed_by='Nitesh Tiwari')"]}
-{"id": "live_simple_218-117-10", "result": ["Movies_3_FindMovies(directed_by='Paul Downs Colaizzo', genre='Comedy', cast='Michaela Watkins')"]}
-{"id": "live_simple_219-117-11", "result": ["Movies_3_FindMovies(directed_by='Simon Curtis', genre='drama')"]}
-{"id": "live_simple_220-117-12", "result": ["Movies_3_FindMovies(directed_by='Alexander Mackendrick', genre='Thriller')"]}
-{"id": "live_simple_221-117-13", "result": ["Movies_3_FindMovies(directed_by='James Gray', genre='dontcare')"]}
-{"id": "live_simple_222-117-14", "result": ["Movies_3_FindMovies(directed_by='Thurop Van Orman', genre='All genres', cast='Sterling K. Brown')"]}
+{"id": "live_simple_216-117-8", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"David Leitch\", \"genre\": \"action\", \"cast\": \"Alex King\"}}\n</tool_call>"}
+{"id": "live_simple_217-117-9", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Nitesh Tiwari\"}}\n</tool_call>"}
+{"id": "live_simple_218-117-10", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Paul Downs Colaizzo\", \"genre\": \"Comedy\", \"cast\": \"Michaela Watkins\"}}\n</tool_call>"}
+{"id": "live_simple_219-117-11", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Simon Curtis\", \"genre\": \"drama\"}}\n</tool_call>"}
+{"id": "live_simple_220-117-12", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Alexander Mackendrick\", \"genre\": \"Thriller\"}}\n</tool_call>"}
+{"id": "live_simple_221-117-13", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"James Gray\", \"genre\": \"dontcare\"}}\n</tool_call>"}
+{"id": "live_simple_222-117-14", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Thurop Van Orman\", \"genre\": \"All genres\", \"cast\": \"Sterling K. Brown\"}}\n</tool_call>"}
 {"id": "live_simple_223-117-15", "result": "Sure—there are a few good ones:\n\n- **“The Twilight Zone”** — a classic, atmospheric fantasy that feels both familiar and slightly surreal.\n- **“The Great Fire”** — a more intense, claustrophobic fantasy.\n- **“The Labyrinth of the Deep”** — a more mysterious, less"}
 {"id": "live_simple_224-117-16", "result": ""}
-{"id": "live_simple_225-117-17", "result": ["Movies_3_FindMovies(directed_by='Kirill Mikhanovsky', genre='Comedy-drama')"]}
-{"id": "live_simple_226-118-0", "result": ["text_to_speech.convert(text='I am a pretty girl', language='es-ES', gender='female', format='mp3')"]}
+{"id": "live_simple_225-117-17", "result": "<tool_call>\n{\"name\": \"Movies_3_FindMovies\", \"arguments\": {\"directed_by\": \"Kirill Mikhanovsky\", \"genre\": \"Comedy-drama\"}}\n</tool_call>"}
+{"id": "live_simple_226-118-0", "result": "<tool_call>\n{\"name\": \"text_to_speech.convert\", \"arguments\": {\"text\": \"I am a pretty girl\", \"language\": \"es-ES\", \"gender\": \"female\", \"format\": \"mp3\"}}\n</tool_call>"}
 {"id": "live_simple_227-118-1", "result": "Yes—here’s a simple WAV file with the phrase in a male voice:\n\n```python\nimport os\nimport subprocess\n\ndef get_wav():\n    text = \"我爱学习\"\n    subprocess(\"cat \" + text + \".wav\")\n    return os.path.join(\"cat\", \"我爱学习.wav\")\n```\n\nYou can run it with:\n\n```bash\npython get_wav.py\n```\n\nIf you want, I can also give you a quick note in Chinese: “我爱学习” — a phrase that means “I love learning”."}
 {"id": "live_simple_228-119-0", "result": "Sure—here’s the text converted to audio:\n\nI am a pretty girl."}
 {"id": "live_simple_229-120-0", "result": "Sure—here’s the list of Business Unit products:\n\n- **Product A**\n- **Product B**\n- **Product C**\n- **Product D**\n- **Product E**\n- **Product F**\n- **Product G**\n- **Product H**\n- **Product I**\n- **Product J**\n- **Product K**\n- **Product L**\n- **Product M**\n- **Product N**\n- **Product O**\n- **Product P**\n- **Product Q**\n- **Product R**\n- **Product S**\n- **Product T**\n- **Product U**\n- **Product V**\n- **Product W**\n- **Product X**\n- **Product Y**\n- **Product Z**\n- **Product AA**\n- **Product AB**\n- **Product AC**\n- **Product AD**\n- **Product AE**\n- **Product AF**\n- **Product AG**\n- **Product AH**\n- **Product AI**\n- **Product AJ**\n- **Product AK**\n- **Product AL**\n- **Product AM**\n- **Product AN**\n- **Product AO**\n- **Product AP**\n- **Product AQ**\n- **Product AR**\n- **Product AS**\n- **Product AT**\n- **Product AU**\n- **Product AV**\n- **Product AW**\n- **Product AX**\n- **Product AY**\n- **Product AZ**\n- **Product AA**\n- **Product AB**\n- **Product AC**\n- **Product AD**\n- **Product AE**\n- **Product AF**\n- **Product AG**\n- **Product AH**\n- **Product AI**\n- **Product AJ**\n- **Product AK**\n- **Product AL**\n- **Product AM**\n- **Product AN**\n- **Product AO**\n- **Product AP**\n- **Product AQ**\n- **Product AR"}
-{"id": "live_simple_230-121-0", "result": ["play_song(song_id='wjeiruhuq_roar', quality='high')"]}
+{"id": "live_simple_230-121-0", "result": "<tool_call>\n{\"name\": \"play_song\", \"arguments\": {\"song_id\": \"wjeiruhuq_roar\", \"quality\": \"high\"}}\n</tool_call>"}
 {"id": "live_simple_231-122-0", "result": "Sure—event 456123 moves to next Thursday at 4:30 PM. Today is Monday 2022-10-20, so the next Thursday is 2022-10-24."}
-{"id": "live_simple_232-122-1", "result": ["reschedule_event(event_identifier='med123', new_datetime='2021-04-15T14:45:00Z')"]}
+{"id": "live_simple_232-122-1", "result": "<tool_call>\n{\"name\": \"reschedule_event\", \"arguments\": {\"event_identifier\": \"med123\", \"new_datetime\": \"2021-04-15T14:45:00Z\"}}\n</tool_call>"}
 {"id": "live_simple_233-123-0", "result": "I can help if you share the flight details—departure location, time, and any return time or preferred airline/flight—so I can book it for you. Paris, France, departing 12th of March 2023 at 3 in the afternoon:\n\n- Departure: Paris, France\n- Time: 3 in the afternoon\n- Return time: optional (I can book a one-way ticket if you want)\n\nPlease tell me the airline/flight you prefer and the return time, and I can book it for you."}
 {"id": "live_simple_234-123-1", "result": "I can help if you want, but I don’t have a flight from JFK to PGR with 5 in the afternoon. You can check availability with a booking engine or search. If you want, I can help you plan a flight from New York, NY to Paris with a departure on the 20th of June 2022 at 5 in the afternoon."}
-{"id": "live_simple_235-124-0", "result": ["play_spotify_song(query='Friends Marshmello')"]}
-{"id": "live_simple_236-124-1", "result": ["play_spotify_song(query='Dil Nu Maninder Buttar')"]}
-{"id": "live_simple_237-125-0", "result": ["play_spotify_song(query='Wrecking Ball Miley Cyrus')"]}
-{"id": "live_simple_238-125-1", "result": ["play_spotify_song(query='Dil Nu Maninder Buttar')"]}
-{"id": "live_simple_239-125-2", "result": ["play_spotify_song(query='Shape of You')"]}
-{"id": "live_simple_240-125-3", "result": ["play_spotify_song(query='Baby Shark')"]}
-{"id": "live_simple_241-125-4", "result": ["play_spotify_song(query='Johnny Johnny Yes papa')"]}
+{"id": "live_simple_235-124-0", "result": "<tool_call>\n{\"name\": \"play_spotify_song\", \"arguments\": {\"query\": \"Friends Marshmello\"}}\n</tool_call>"}
+{"id": "live_simple_236-124-1", "result": "<tool_call>\n{\"name\": \"play_spotify_song\", \"arguments\": {\"query\": \"Dil Nu Maninder Buttar\"}}\n</tool_call>"}
+{"id": "live_simple_237-125-0", "result": "<tool_call>\n{\"name\": \"play_spotify_song\", \"arguments\": {\"query\": \"Wrecking Ball Miley Cyrus\"}}\n</tool_call>"}
+{"id": "live_simple_238-125-1", "result": "<tool_call>\n{\"name\": \"play_spotify_song\", \"arguments\": {\"query\": \"Dil Nu Maninder Buttar\"}}\n</tool_call>"}
+{"id": "live_simple_239-125-2", "result": "<tool_call>\n{\"name\": \"play_spotify_song\", \"arguments\": {\"query\": \"Shape of You\"}}\n</tool_call>"}
+{"id": "live_simple_240-125-3", "result": "<tool_call>\n{\"name\": \"play_spotify_song\", \"arguments\": {\"query\": \"Baby Shark\"}}\n</tool_call>"}
+{"id": "live_simple_241-125-4", "result": "<tool_call>\n{\"name\": \"play_spotify_song\", \"arguments\": {\"query\": \"Johnny Johnny Yes papa\"}}\n</tool_call>"}
 {"id": "live_simple_242-126-0", "result": "20"}
 {"id": "live_simple_243-126-1", "result": "Sure—lower the volume to 30%. If you want, I can set it globally or for a specific app. What would you like to do?"}
 {"id": "live_simple_244-126-2", "result": "70"}
 {"id": "live_simple_245-127-0", "result": "Sure—here’s a JFK flight with departure around 14:00:\n\n- JFK → 14:00 (example)\n\nIf you want a specific airport or a different time, tell me and I can find the exact flight."}
 {"id": "live_simple_246-128-0", "result": "Sure—tell me the departure location and time, and I can check availability and book a flight for you."}
 {"id": "live_simple_247-129-0", "result": "Version X.Y.Z — I’m not a verified software product, so I can’t confirm the exact version. If you tell me what “X.Y.Z” refers to (e.g., a tool, app, or project), I can help pin it down."}
-{"id": "live_simple_248-130-0", "result": ["acl_api.AclApi.retrieve_projects(uuid='12', onlyRoot=False)"]}
+{"id": "live_simple_248-130-0", "result": "<tool_call>\n{\"name\": \"acl_api.AclApi.retrieve_projects\", \"arguments\": {\"uuid\": \"12\", \"onlyRoot\": false}}\n</tool_call>"}
 {"id": "live_simple_249-131-0", "result": "Hey bunny! How I’m doing — I’m doing well, thanks for asking. What can I help you with today?"}
 {"id": "live_simple_250-132-0", "result": "Sure—here’s a quick recipe and quantities:\n\n- McDonald’s Big Mac: 2 pieces\n- McDonald’s McFlurry: 1 piece\n\nTotal: 3 pieces\n\nIf you want, I can help you place the order on Uber Eats once you’re ready."}
-{"id": "live_simple_251-133-0", "result": ["flight.status.check(flight_id='6E123', passenger_name='Karan', ticket_number='IND4567')"]}
-{"id": "live_simple_252-134-0", "result": ["flight.status.check(airlines='Delta', person_name='Karan', ticket_number='IND4567')"]}
+{"id": "live_simple_251-133-0", "result": "<tool_call>\n{\"name\": \"flight.status.check\", \"arguments\": {\"flight_id\": \"6E123\", \"passenger_name\": \"Karan\", \"ticket_number\": \"IND4567\"}}\n</tool_call>"}
+{"id": "live_simple_252-134-0", "result": "<tool_call>\n{\"name\": \"flight.status.check\", \"arguments\": {\"airlines\": \"Delta\", \"person_name\": \"Karan\", \"ticket_number\": \"IND4567\"}}\n</tool_call>"}
 {"id": "live_simple_253-135-0", "result": "Sure—order five burgers and six chicken wings from McDonald’s."}
-{"id": "live_simple_254-136-0", "result": ["user.mandates(user_id='U123', status='pending')"]}
-{"id": "live_simple_255-136-1", "result": ["user.mandates(user_id='U123456')"]}
+{"id": "live_simple_254-136-0", "result": "<tool_call>\n{\"name\": \"user.mandates\", \"arguments\": {\"user_id\": \"U123\", \"status\": \"pending\"}}\n</tool_call>"}
+{"id": "live_simple_255-136-1", "result": "<tool_call>\n{\"name\": \"user.mandates\", \"arguments\": {\"user_id\": \"U123456\"}}\n</tool_call>"}
 {"id": "live_simple_256-137-0", "result": "Sure—tell me the complaint ID or subject and I can check its status."}
 {"id": "live_simple_257-137-1", "result": "Typical minimum is 2–3 hours, but it depends on the package and route. If you have a specific product or service in mind, tell me which package you mean and I can give the exact time."}

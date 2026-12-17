@@ -19,3 +19,5 @@ Third-Party Open-Source Model, Dataset & Runtime Attributions:
    - `openai/gsm8k` train split (MIT License), `HuggingFaceH4/ultrachat_200k` (MIT License), `OpenAssistant/oasst2` (Apache-2.0), `BearSSL` (MIT License), and `ggml-org/llama.cpp` (MIT License).
 7. IFEval Grader Code (Apache-2.0):
    - `forge/src/inkling_forge/official_ifeval/` vendors the runtime modules from Google Research's `instruction_following_eval` (`https://github.com/google-research/google-research/tree/master/instruction_following_eval`, Apache License 2.0) with relative-import adjustments and a documented single-character `keywords:letter_frequency` fix.
+8. BFCL AST Checker Code (Apache-2.0):
+   - `forge/src/inkling_forge/official_bfcl/` vendors the AST checker and type-conversion modules from the Berkeley Function Calling Leaderboard (`https://github.com/ShishirPatil/gorilla/tree/main/berkeley-function-call-leaderboard`, Apache License 2.0) with the `MODEL_CONFIG_MAPPING` dependency removed (Inkling configs set `underscore_to_dot=False`).
