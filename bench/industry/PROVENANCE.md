@@ -73,3 +73,8 @@ tables omit wall-clock times rather than mixing cold-cache and warm-cache runs.
   (`1.0`) results are kept separately and are not used for per-row "best of" claims.
 - `bench/realme8i_vs_sota_report.txt` is an `N = 10` on-device smoke test, not a
   benchmark comparison; it is labelled as such.
+- Hardware logs: `bench/realme8i_4way_benchmark.txt` and
+  `bench/realme8i_silicon_report.txt` come from `bench/mali_bench.c` and
+  `src/mgpu_probe.c`; the `24.86 GOPS` 4x16 GEMM figure in
+  `bench/llama_mgpu_qwen25_05b.txt` comes from a scratch micro-harness that was not
+  committed, and no matched CPU GEMM comparison exists in the repo.

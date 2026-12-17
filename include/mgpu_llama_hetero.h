@@ -23,8 +23,8 @@
  *
  * Runtime controls (environment variables):
  *   - `MGPU_MALI_SPLIT`:
- *       unset / "auto" -> auto-calibrated heterogeneous GPU+CPU split (default)
- *       "0"            -> 0% GPU (isolates 4x4 ARMv8.2 SDOT + dynamic big.LITTLE CPU engine)
+ *       unset / "auto" -> 0% GPU offload (default; CPU-only big.LITTLE path to avoid TDP throttling)
+ *       "0"            -> explicit 0% GPU (isolates 4x4 ARMv8.2 SDOT + dynamic big.LITTLE CPU engine)
  *       "1".."100"     -> explicit percentage of rows dispatched to `/dev/mali0`
  *   - `MGPU_STATS=1`   -> prints cumulative `/dev/mali0` dispatch count & cached MB at exit
  */

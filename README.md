@@ -100,21 +100,23 @@ On a phone decoding at `10` to `15 tok/s`, a model that spends `3,000` `<think>`
 
 ### `/dev/mali0` Job Manager compute (`include/mali_raw.h`, `kernels/valhall_kernels.h`)
 
-**Read this first:** the direct `/dev/mali0` work is a driver, cold-init, and dispatch-latency experiment, **not an inference speedup**. On this phone the Mali-G57's measured INT8 throughput (`5.33` to `24.86 GOPS`) is far below a single Cortex-A76 CPU core's `SDOT` ceiling (`131 GOPS` in the same silicon report), so LLM inference in this stack runs on the CPU path. The interesting wins are latency and memory management, not throughput.
+**Read this first:** the direct `/dev/mali0` work is a driver, latency, and co-execution experiment, **not a demonstrated inference speedup**. The repo's own measurements are not all like-for-like, so read the basis for each number:
 
-| Path (Realme 8i) | INT8 throughput | Notes |
-| :--- | :---: | :--- |
-| `1x Cortex-A76` CPU (`NEON SDOT`, raw ceiling) | **`131 GOPS`** | `bench/realme8i_silicon_report.txt` |
-| `1x Cortex-A76` CPU (`Q8_0` GEMV `4096x1024`) | `15.82 GOPS` | `bench/realme8i_4way_benchmark.txt` |
-| Mali-G57 direct JM `1D GEMV` (`4096x1024`) | `5.33 GOPS` | hand-written Valhall kernel; ~3x slower than the same CPU GEMV |
-| Mali-G57 direct JM `4x16` tiled `Q8_0` GEMM | `24.86 GOPS` | `0.000e+00` bit-exact vs. reference INT8 dot products; ~5x below the CPU SDOT ceiling |
+| Measurement | Result | Basis / source |
+| :--- | :--- | :--- |
+| Same-workload `Q8_0` GEMV (`4096x1024`) | CPU `1x Cortex-A76` `15.82 GOPS` (`0.530 ms`) vs Mali `5.33 GOPS` (`1.573 ms`) — CPU ~3x faster, both `0.00e+00` error | `bench/realme8i_4way_benchmark.txt` (`bench/mali_bench.c`, reproducible on device with `make bench-android`) |
+| CPU raw INT8 roofline (`SDOT`, registers only) | `131 GOPS` on one Cortex-A76 | `bench/realme8i_silicon_report.txt` (`src/mgpu_probe.c`); peak ceiling, not a memory-backed kernel |
+| Mali `4x16` tiled `Q8_0` GEMM (`1536x256x896`) | `24.86 GOPS`, bit-exact vs. FP32 reference | single scratch micro-run logged in `bench/llama_mgpu_qwen25_05b.txt`; the scratch harness is not committed and there is **no matched CPU GEMM number in the repo** |
+| End-to-end `llama.cpp` `Qwen2.5-0.5B-Q8_0` at 8 threads | prefill `pp256` `160.84 -> 177.61 tok/s` (`+10.4%`), decode `tg64` `22.60 -> 24.52 tok/s` (`+8.5%`) | `bench/llama_mgpu_qwen25_05b.txt`; from the big.LITTLE CPU work-stealing path — `MGPU_MALI_SPLIT` defaults to `0`, which disables Mali GPU offload to avoid SoC TDP throttling (`include/mgpu_llama_hetero.h`) |
+
+On the one workload with a like-for-like committed CPU/GPU comparison (GEMV), the Mali path is ~3x slower than one A76 core. The `4x16` GEMM is ~4.7x faster than the GPU's own 1D GEMV, but its `24.86 GOPS` is still below the A76's `131 GOPS` roofline (no matched CPU GEMM run is committed), and the shipped default keeps Mali offload disabled during inference. The Mali wins are latency and memory management, not throughput:
 
 *Hardware scope:* `mali_raw.h` targets ARM Mali's **Job Manager (`JM`)** `mali_kbase` kernel UAPI used on Bifrost and 1st/2nd-generation Valhall GPUs (`Mali-G52`, `G57`, `G77`, `G78`). Newer flagship Mali GPUs (`Mali-G710` and later) use the Command Stream Frontend (`CSF`) UAPI and are not supported by `mali_raw.h` (`llama.cpp` CPU/Vulkan/Metal/CUDA paths still run across platforms). All phone numbers here are single self-reported on-device logs, not repeated runs; the on-device bench builds with `make bench-android` (Android NDK/Vulkan headers) and deploys/runs via `scripts/run_bench.sh`.
 
 - Cold driver initialization: **`1.57 ms`** (`mali_raw.h`) vs. `202.40 ms` (Vulkan 1.1) and `194.12 ms` (OpenCL 3.0).
 - 100-kernel chained hardware job graph (`next_job`): **`0.70 ms`** (`7.0 us/kernel`) vs. `1.86 ms` (Vulkan) and `3.05 ms` (OpenCL).
 - Zero-copy Unified Virtual Memory (`cpu_ptr == gpu_va`): allocates past `3 GB`, bypassing the phone's `256 MB` Vulkan `maxStorageBufferRange` limit.
-- Hand-assembled 100-instruction Valhall v9 `4x16` warp-tiled `Q8_0` GEMM (`IDP.v4s8` + `CLPER` subgroup shuffles, `1536 x 256 x 896`): **`24.86 GOPS`** with `0.000e+00` bit-exact error against reference INT8 dot products (see throughput table above for the CPU comparison).
+- Hand-assembled 100-instruction Valhall v9 `4x16` warp-tiled `Q8_0` GEMM (`IDP.v4s8` + `CLPER` subgroup shuffles, `1536 x 256 x 896`): **`24.86 GOPS`** with `0.000e+00` bit-exact error against reference INT8 dot products in the scratch micro-run logged above.
 
 ### `big.LITTLE` + UFS 2.1 Flash-MoE `llama.cpp` patches (`patches/llama_cpp_mgpu.patch`)
 
