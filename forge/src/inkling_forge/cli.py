@@ -125,6 +125,8 @@ def main() -> None:
     p_ind.add_argument("--ifeval-n", type=int, default=541)
     p_ind.add_argument("--gsm8k-n", type=int, default=200)
     p_ind.add_argument("--no-think", action="store_true", help="Pass enable_thinking=False for fair iso-budget base evaluation.")
+    p_ind.add_argument("--cache-read-only", action="store_true", help="Pinned-cache mode: fail on any search-cache miss and never write the cache.")
+    p_ind.add_argument("--cache-sha256", type=str, default=None, help="Expected SHA-256 of the pinned search cache (verified before/after run).")
 
     args = parser.parse_args()
 
@@ -213,6 +215,8 @@ def main() -> None:
             ifeval_n=args.ifeval_n,
             gsm8k_n=args.gsm8k_n,
             enable_thinking=not args.no_think,
+            cache_read_only=args.cache_read_only,
+            cache_sha256=args.cache_sha256,
         )
     else:
         raise SystemExit(f"Unknown command: {args.cmd}")

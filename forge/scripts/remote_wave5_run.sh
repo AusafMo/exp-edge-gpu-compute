@@ -235,6 +235,11 @@ run_eval_nothink "/workspace/models/inkling-2-distill-qwen3.5-0.8b-v5-wise07-q4_
 kill -TERM "$DAEMON_PID" 2>/dev/null || true
 
 echo "[Wave5 6/6] Quality Gate Summary..."
+echo "[Wave5-GATE] Wave-5 is experimental/unreleased. Do NOT upload or promote v5 checkpoints without a dedicated v5 evaluation committed alongside them."
+if [ "${MGPU_PROMOTE_V5:-0}" = "1" ]; then
+  echo "[Wave5-GATE] Refusing v5 promotion: MGPU_PROMOTE_V5 is not implemented; run dedicated eval + review first." >&2
+  exit 1
+fi
 python3 -u - <<'PY'
 import json
 from pathlib import Path

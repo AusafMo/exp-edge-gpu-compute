@@ -9,9 +9,11 @@ Fixes the two root causes that left `v4` (`50.38%` on `2B`, `39.47%` on `0.8B`) 
   2. Eliminates foreign-model prose forgetting (`Tulu-3` GPT-4o / `OASST2` / crowdworker `GSM8K` overwriting
      `Qwen3.5`'s `66.17%` `IFEval` weights) by exporting strictly decontaminated **prompt + verifier seeds**
      whose completions are synthesized **on-policy from `Qwen3.5` itself (`enable_thinking=False`)** via
-     Greedy-First (`temp=0.0`, `KL=0` behavioral anchor when greedy already passes) + Best-of-12 ReST-EM
-     rejection sampling (`temp=0.75`, keeping only completions passing 100% deterministic verification),
-     paired with real multi-turn `calc(expression)` offloading on `GSM8K` train problems.
+     greedy-only (`temp=0.0`, `KL=0`) pass-or-drop filtering — NO best-of-K rejection sampling against the
+     evaluation verifier — paired with real multi-turn `calc(expression)` offloading on `GSM8K` train problems.
+
+NOTE: Wave-5 is experimental and UNRELEASED. No v5 weights or dedicated v5 eval are published; do not promote
+v5 checkpoints until the dedicated eval gate is satisfied.
 """
 
 from __future__ import annotations

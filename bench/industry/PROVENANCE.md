@@ -124,6 +124,12 @@ vendored official IFEval and BFCL graders using `forge/scripts/rescore_industry_
   2B Base No-Think run-to-run spread) is in `bench/industry/STATISTICS.md` /
   `benchmark_statistics.json` (`forge/scripts/report_benchmark_statistics.py`).
 
+- Matched-cache wall-clock protocol (warmup -> freeze SHA-256 -> read-only timed repeats,
+  `--cache-read-only` / `--cache-sha256`) is in `bench/industry/WALLCLOCK_PROTOCOL.md` /
+  `forge/scripts/run_pinned_wallclock.py`; no timing numbers are committed until a GPU run.
+- Wave-5 is unreleased; its IFEval target synthesizer is greedy-only pass/drop (no
+  best-of-K selection on the evaluation verifier), and v5 promotion is explicitly gated.
+
 - The main tables use the WiSE-FT `0.5` checkpoint for every `v4` column; Full-LoRA
   (`1.0`) results are kept separately and are not used for per-row "best of" claims.
 - `bench/realme8i_vs_sota_report.txt` is an `N = 10` on-device smoke test, not a

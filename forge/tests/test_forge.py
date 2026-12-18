@@ -144,6 +144,25 @@ class TestInklingForge(unittest.TestCase):
         self.assertEqual(num_cb, "180")
         self.assertEqual(br_cb, 1)
 
+    def test_pinned_cache_read_only_mode(self) -> None:
+        import json as _json
+        import tempfile
+        from pathlib import Path as _Path
+        from inkling_forge.bench_industry import CachedDaemonSearchClient
+
+        with tempfile.TemporaryDirectory() as td:
+            cp = _Path(td) / "cache.json"
+            cp.write_text(_json.dumps({"apollo 11": "cached snippet"}), encoding="utf-8")
+            client = CachedDaemonSearchClient("http://127.0.0.1:1", cp, read_only=True)
+            snip, nbytes = client.search("Apollo 11")
+            self.assertEqual(snip, "cached snippet")
+            self.assertGreater(nbytes, 0)
+            with self.assertRaises(RuntimeError):
+                client.search("never cached")
+            self.assertEqual(_json.loads(cp.read_text(encoding="utf-8")), {"apollo 11": "cached snippet"})
+            with self.assertRaises(RuntimeError):
+                CachedDaemonSearchClient("http://127.0.0.1:1", _Path(td) / "missing.json", read_only=True)
+
     def test_multiturn_search_r1_loss_masking_and_abstention(self) -> None:
         from transformers import AutoTokenizer
         from inkling_forge.multiturn import (

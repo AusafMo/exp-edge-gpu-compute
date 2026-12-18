@@ -31,6 +31,10 @@ The summary table uses the top-level `bench/industry/industry_*.json` files and 
 
 Uncertainty bounds (95% Wilson CI, paired McNemar/bootstrap tests, baseline spread) are in `bench/industry/STATISTICS.md` (single greedy run per model).
 
+## Wave-5 (`v5`) status: experimental / unreleased
+
+Wave-5 seeds/scripts are in the repository for development, but no v5 weights or dedicated v5 evaluation are published. Its IFEval target synthesizer uses **greedy-only pass-or-drop** selection (no best-of-K rejection sampling against the evaluation verifier); do not promote v5 checkpoints without a dedicated v5 evaluation committed alongside them.
+
 ## Commands
 
 ```bash

@@ -5,8 +5,9 @@ remote_wave5_synth.py — On-Policy `Qwen3.5 (No-Think)` ReST-EM Self-Distillati
 Runs against 16-slot `SM_120` CUDA `llama-server` (`enable_thinking=False`) on `Qwen3.5-2B` (and `0.8B`
 self-anchoring pass) to populate `wave5_v5_seeds.jsonl` with **100% on-policy, verifier-checked `No-Think`
 completions**:
-  - `ifeval_rest_em`: Greedy-First (`temp=0.0`, `KL=0` anchor when greedy passes) + Best-of-12 (`temp=0.75`)
-    filtered strictly by `grade_ifeval_item(...)["prompt_strict"] == True` (`0%` broken targets).
+  - `ifeval_rest_em`: Greedy-only (`temp=0.0`, `KL=0` behavioral anchor when greedy passes)
+    filtered by `grade_ifeval_item(...)["prompt_strict"] == True`. No best-of-K rejection sampling
+    against the evaluation verifier (pass-or-drop only).
   - `gsm8k_calc_onpolicy`: Multi-turn `calc(expression)` offloading (`n_calc >= 1`) filtered strictly by
     `eval_rational_and_grade_gsm8k(final_ans, gold)[0] == True`, saved with exact eval `format_native_agent_sys()`.
   - `qa_final_turn`: Grounded post-retrieval synthesis filtered by `compute_qa_metrics(cand, gold)["sub_em"] == True`.
@@ -83,12 +84,18 @@ def _post_chat(
     raise RuntimeError(f"POST /v1/chat/completions failed: {last_err}")
 
 
-def _synth_ifeval_row(engine_url: str, seed: dict[str, Any], max_k: int = 12) -> tuple[dict[str, Any] | None, str]:
+def _synth_ifeval_row(engine_url: str, seed: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    """Greedy-only pass-or-drop IFEval target generation.
+
+    We intentionally do NOT run best-of-K rejection sampling against the same
+    verifier used for the IFEval evaluation metric: that would select targets on
+    the eval grader. Keep only the model's temperature=0 greedy answer if it
+    passes; otherwise drop the seed.
+    """
     inst_ids = seed["instruction_id_list"]
     kw_list = seed["kwargs"]
     u_msgs = seed["messages"]
 
-    # 1. Greedy-First (`temp=0.0`): exact `KL=0` anchor whenever base model already obeys all constraints!
     res0 = _post_chat(engine_url, u_msgs, max_tokens=1152, temperature=0.0)
     c0 = (res0["choices"][0]["message"].get("content") or "").strip()
     if c0 and "<tool_call>" not in c0 and grade_ifeval_item(inst_ids, kw_list, c0)["prompt_strict"]:
@@ -96,28 +103,7 @@ def _synth_ifeval_row(engine_url: str, seed: dict[str, Any], max_k: int = 12) ->
         out["synth_source"] = "greedy_anchor"
         out["messages"] = u_msgs + [{"role": "assistant", "reasoning_content": "", "content": c0}]
         return out, "greedy_anchor"
-
-    # 2. Best-of-K ReST-EM (`temp=0.75`): find an on-policy self-distribution rollout that passes 100% strict check!
-    passing: list[str] = []
-    for k in range(max_k):
-        temp_k = 0.65 if k < 4 else (0.80 if k < 9 else 0.90)
-        rk = _post_chat(engine_url, u_msgs, max_tokens=1152, temperature=temp_k)
-        ck = (rk["choices"][0]["message"].get("content") or "").strip()
-        if ck and len(ck) >= 8 and "<tool_call>" not in ck:
-            if grade_ifeval_item(inst_ids, kw_list, ck)["prompt_strict"]:
-                passing.append(ck)
-                if len(passing) >= 2:
-                    break
-
-    if not passing:
-        return None, "dropped_unverified"
-
-    passing.sort(key=len)
-    chosen = passing[len(passing) // 2]
-    out = copy.deepcopy(seed)
-    out["synth_source"] = "rest_em_boost"
-    out["messages"] = u_msgs + [{"role": "assistant", "reasoning_content": "", "content": chosen}]
-    return out, "rest_em_boost"
+    return None, "dropped_unverified"
 
 
 def _synth_gsm8k_calc_row(engine_url: str, seed: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:

@@ -26,6 +26,7 @@ import ast
 import collections
 import concurrent.futures
 import copy
+import hashlib
 import json
 import random
 import re
@@ -189,10 +190,18 @@ class CachedDaemonSearchClient:
     never returns HTTP 429 under 16-worker GPU evaluation.
     """
 
-    def __init__(self, daemon_url: str, cache_path: Path, max_concurrent_net: int = 2, max_bytes: int = 2400):
+    def __init__(
+        self,
+        daemon_url: str,
+        cache_path: Path,
+        max_concurrent_net: int = 2,
+        max_bytes: int = 2400,
+        read_only: bool = False,
+    ):
         self.daemon_url = daemon_url.rstrip("/")
         self.cache_path = cache_path
         self.max_bytes = max_bytes
+        self.read_only = read_only
         self._lock = threading.Lock()
         self._sem = threading.Semaphore(max_concurrent_net)
         self._cache: dict[str, str] = {}
@@ -201,6 +210,8 @@ class CachedDaemonSearchClient:
                 self._cache = json.loads(cache_path.read_text(encoding="utf-8"))
             except Exception:
                 self._cache = {}
+        elif read_only:
+            raise RuntimeError(f"pinned read-only cache file not found: {cache_path}")
         self._dirty = 0
 
     def search(self, query: str) -> tuple[str, int]:
@@ -212,6 +223,8 @@ class CachedDaemonSearchClient:
             if key in self._cache:
                 snip = self._cache[key]
                 return snip, q_bytes + len(snip.encode("utf-8"))
+            if self.read_only:
+                raise RuntimeError(f"pinned cache miss (read-only mode): {key!r}")
 
         snippet = ""
         with self._sem:
@@ -241,7 +254,7 @@ class CachedDaemonSearchClient:
             snippet = enc[: self.max_bytes].decode("utf-8", errors="ignore").rsplit(" ", 1)[0]
 
         with self._lock:
-            if snippet:
+            if snippet and not self.read_only:
                 self._cache[key] = snippet
                 self._dirty += 1
                 if self._dirty >= 25:
@@ -249,6 +262,8 @@ class CachedDaemonSearchClient:
         return snippet, q_bytes + len(snippet.encode("utf-8"))
 
     def flush(self) -> None:
+        if self.read_only:
+            return
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.cache_path.with_suffix(".tmp")
         tmp.write_text(json.dumps(self._cache, ensure_ascii=False), encoding="utf-8")
@@ -773,10 +788,20 @@ def run_industry_benchmark_suite(
     ifeval_n: int = 541,
     gsm8k_n: int = 200,
     enable_thinking: bool = True,
+    cache_read_only: bool = False,
+    cache_sha256: str | None = None,
 ) -> dict[str, Any]:
     t_suite = time.time()
     tmpl_extra = {} if enable_thinking else {"chat_template_kwargs": {"enable_thinking": False}}
-    search_client = CachedDaemonSearchClient(daemon_url=daemon_url, cache_path=cache_path)
+    if cache_sha256:
+        if not cache_path.exists():
+            raise RuntimeError(f"cache_sha256 given but cache file missing: {cache_path}")
+        h = hashlib.sha256(cache_path.read_bytes()).hexdigest()
+        if h != cache_sha256:
+            raise RuntimeError(f"cache hash mismatch: expected {cache_sha256}, got {h}")
+    search_client = CachedDaemonSearchClient(
+        daemon_url=daemon_url, cache_path=cache_path, read_only=cache_read_only
+    )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     model_sub_dir = submissions_dir / model_id_slug
     model_sub_dir.mkdir(parents=True, exist_ok=True)
@@ -1217,5 +1242,9 @@ def run_industry_benchmark_suite(
         round(sum(primary_scores) / len(primary_scores), 2) if primary_scores else 0.0
     )
     summary["total_elapsed_s"] = round(time.time() - t_suite, 1)
+    if cache_sha256:
+        h2 = hashlib.sha256(cache_path.read_bytes()).hexdigest() if cache_path.exists() else "missing"
+        if h2 != cache_sha256:
+            raise RuntimeError(f"pinned cache changed during run: expected {cache_sha256}, got {h2}")
     _save_progress()
     return summary
