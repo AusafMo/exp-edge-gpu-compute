@@ -131,5 +131,7 @@ vendored official IFEval and BFCL graders using `forge/scripts/rescore_industry_
 - Hardware logs: `bench/realme8i_4way_benchmark.txt` and
   `bench/realme8i_silicon_report.txt` come from `bench/mali_bench.c` and
   `src/mgpu_probe.c`; the `24.86 GOPS` 4x16 GEMM figure in
-  `bench/llama_mgpu_qwen25_05b.txt` comes from a scratch micro-harness that was not
-  committed, and no matched CPU GEMM comparison exists in the repo.
+  `bench/llama_mgpu_qwen25_05b.txt` came from a scratch micro-harness. A matched
+  CPU 4x4 NEON SDOT vs Mali 4x16 Q8_0 GEMM harness for the same
+  `1536x256x896` shape/data is now committed at `bench/q8_gemm_bench.c`
+  (`make gemm-bench-android`); no result is committed yet (no device attached).

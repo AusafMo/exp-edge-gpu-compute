@@ -39,7 +39,7 @@ CFLAGS ?= -O3 -std=c11 -Wall -Wextra
 CPPFLAGS += -Iinclude -I$(BEARSSL_DIR)/inc
 DAEMON_LIBS := $(BEARSSL_LIB) -lpthread -lm
 
-.PHONY: all bearssl daemon daemon-mac daemon-linux daemon-android bench-android test test-c test-tls clean
+.PHONY: all bearssl daemon daemon-mac daemon-linux daemon-android bench-android gemm-bench-android test test-c test-tls clean
 
 all: daemon
 
@@ -85,12 +85,17 @@ daemon-android: $(BUILD_DIR)/mgpu-daemon
 $(BUILD_DIR)/mgpu-daemon: $(ANDROID_BEARSSL_LIB) src/mgpu_phone_daemon.c include/mgpu_raw_tools.h include/mgpu_rechen.h | $(BUILD_DIR)
 	$(ANDROID_CC) $(CPPFLAGS) $(CFLAGS) src/mgpu_phone_daemon.c -o $@ $(ANDROID_BEARSSL_LIB) -lm
 
-bench-android: $(BUILD_DIR)/mali-bench
+bench-android: $(BUILD_DIR)/mali-bench $(BUILD_DIR)/q8-gemm-bench
 
 $(BUILD_DIR)/mali-bench: bench/mali_bench.c include/mali_raw.h kernels/valhall_kernels.h kernels/vk_spv_kernels.h kernels/vk_fadd.comp kernels/vk_q8_gemv.comp | $(BUILD_DIR)
 	$(ANDROID_GLSLC) --target-env=vulkan1.1 -O kernels/vk_fadd.comp -o $(BUILD_DIR)/vk_fadd.spv
 	$(ANDROID_GLSLC) --target-env=vulkan1.1 -O kernels/vk_q8_gemv.comp -o $(BUILD_DIR)/vk_q8_gemv.spv
 	$(ANDROID_CC) -O3 -std=c11 -Wall -Wextra -mcpu=cortex-a76 -Iinclude bench/mali_bench.c -ldl -lm -o $@
+
+gemm-bench-android: $(BUILD_DIR)/q8-gemm-bench
+
+$(BUILD_DIR)/q8-gemm-bench: bench/q8_gemm_bench.c include/mali_raw.h kernels/valhall_kernels.h | $(BUILD_DIR)
+	$(ANDROID_CC) -O3 -std=c11 -Wall -Wextra -mcpu=cortex-a76 -Iinclude bench/q8_gemm_bench.c -ldl -lm -o $@
 
 $(BUILD_DIR)/test_rechen: tests/c/test_rechen.c include/mgpu_rechen.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) tests/c/test_rechen.c -o $@ -lpthread -lm
